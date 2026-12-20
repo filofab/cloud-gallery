@@ -6,9 +6,9 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 Aggiornato il 20/12/2026.
 
-- **Disco da 1 TB** (WD Elements, NTFS): analisi delle foto finita e salvata, **pronto da staccare dal PC e collegare al Pi 3**. Immich temporaneo fermo, Docker Desktop spento, nessun file del disco toccato.
+- **Disco da 1 TB** (WD Elements, NTFS): collegato al Pi 3 come disco `foto`, così com'è, 405 GB liberi. Nessun file già presente è stato toccato.
 - **Risultato dell'analisi**: sul PC in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018` (3,2 GB). Contiene 8.228 foto, 273 persone di cui 6 con un nome, 1.484 foto sulla mappa. Serve per la futura centrale: **non cancellarla**. I video sono da leggere lì, 1.134 su 1.170.
-- **pi3**: repo scaricata in `~/cloud-gallery` (può anche scriverci), Tailscale attivo, driver NTFS presenti, nessun calo di tensione (misurato senza disco). Nodo **non ancora installato**: aspetta il disco.
+- **pi3**: nodo installato, ma **non può ancora ricevere foto**: la cartella `telefono` appartiene a root e `galleria` non può scriverci (errore in `installa-nodo.sh` con NTFS). Manca anche la password di `galleria`. Il disco è senza hub alimentato.
 - **Centrale**: non esiste ancora. Script provati su un Raspberry simulato.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
 
@@ -16,11 +16,11 @@ Aggiornato il 20/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | espellere `D:` da Windows con "Rimozione sicura" | persona | PC |
-| 2 | decidere dove tenere una seconda copia del disco | persona | |
-| 3 | collegare il disco al Pi 3, meglio con un hub USB alimentato, e ricontrollare la tensione | persona, Claude | pi3 |
-| 4 | `disco.sh collega 6E1EF80E1EF7CD59 foto`, poi `installa-nodo.sh pi3` (`docs/1-nodo.md`) | Claude | pi3 |
-| 5 | password di `galleria` e app sul telefono (`docs/4-telefono.md`) | persona | pi3, telefono |
+| 1 | correggere `installa-nodo.sh`: con `ntfs3` la cartella `telefono` deve appartenere a `galleria` | Claude | repo |
+| 2 | `git pull` e rilanciare `sudo scripts/installa-nodo.sh pi3`, poi controllare che `galleria` possa scrivere | Claude, persona | pi3 |
+| 3 | password di `galleria`, app sul telefono e prova con poche foto (`docs/4-telefono.md`) | persona | pi3, telefono |
+| 4 | decidere dove tenere una seconda copia del disco | persona | |
+| 5 | ricontrollare la tensione durante il primo trasferimento vero | Claude | pi3 |
 | 6 | provare `claude-remoto.sh`: con 1 GB di RAM può non reggere | Claude | pi3 |
 | 7 | quando arriva il Pi 5, con un suo disco ext4: centrale e ripresa dell'analisi (`docs/2-centrale.md`, `docs/6-analisi-su-pc.md`) | tutti | pi5 |
 
@@ -35,6 +35,7 @@ Aggiornato il 20/12/2026.
 - **Doppioni sul disco** (circa 750 gruppi, 25 GB): non si toccano senza una richiesta esplicita.
 - **Tutto passa da Tailscale**, nessuna porta aperta sul router.
 - **Una sessione Claude a ogni accensione** su ogni macchina, di nome `claude-gallery-<macchina>`.
+- **Disco sul Pi 3 senza hub alimentato**: scelta della persona, dopo l'avviso sul rischio di cali di tensione.
 
 ## Da sapere
 
@@ -47,7 +48,7 @@ Aggiornato il 20/12/2026.
 - **Una scheda SD da 64 GB dà errori di lettura su Windows** (20/12 e forse 11/10). Non è il disco da 1 TB, che non ha errori registrati. Da non usare per un Raspberry.
 - Con un disco staccato, la scansione di Immich ne mette tutte le foto nel cestino: usare sempre gli script, che controllano prima.
 
-**Mai provato dal vero**: un Raspberry reale con il disco, l'invio dal telefono, dischi exFAT, la sessione remota a ogni accensione.
+**Mai provato dal vero**: l'invio dal telefono, dischi exFAT, la sessione remota a ogni accensione.
 
 ## Attività svolte
 
@@ -65,3 +66,5 @@ Aggiornato il 20/12/2026.
 - **Analisi delle foto completata** sul PC in circa un'ora e mezza. Due foto non riuscite al primo giro, recuperate con `completa`.
 - **Video lasciati alla centrale**: tolti dalla coda sul PC (`analizza.ps1 solo-foto`) e insegnato a `scansiona.sh` a riprendere video, anteprime e volti mancanti, un gruppo alla volta. Provato con un finto Immich, non ancora su una centrale vera.
 - **Diario e regole** aggiunti alla repo. Verificato sul PC che una sessione nuova li carichi da sola, e sul Pi 3 che possa scrivere su GitHub.
+- **Tensione del Pi 3**: un calo di 6 secondi alle 21:04, prima che il disco fosse rilevato, mentre si spostavano dispositivi USB. Poi 2 minuti di lettura dal disco (4,2 GB) senza altri cali. La scrittura prolungata non è stata provata.
+- **Disco da 1 TB collegato e nodo `pi3` installato** sul Raspberry vero. Trovato un errore: la cartella `telefono` è di root con permessi 755, quindi `galleria` non può scriverci. Da correggere prima di usare il telefono.

@@ -6,7 +6,8 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 Aggiornato il 20/12/2026.
 
-- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`. Immich temporaneo acceso sul PC (`cg_pc_*`, <http://localhost:2284>), disco in sola lettura. **Analisi delle foto finita** il 20/12 alle 19:54: 8.228 foto, 273 persone, 1.484 foto sulla mappa, nessun errore rimasto. I video restano alla centrale: 1.134 su 1.170 ancora da leggere. **Risultato non ancora esportato**: esiste solo in Docker sul PC. Non staccare il disco.
+- **Disco da 1 TB** (WD Elements, NTFS): analisi delle foto finita e salvata, **pronto da staccare dal PC e collegare al Pi 3**. Immich temporaneo fermo, Docker Desktop spento, nessun file del disco toccato.
+- **Risultato dell'analisi**: sul PC in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018` (3,2 GB). Contiene 8.228 foto, 273 persone di cui 6 con un nome, 1.484 foto sulla mappa. Serve per la futura centrale: **non cancellarla**. I video sono da leggere lì, 1.134 su 1.170.
 - **pi3**: repo scaricata in `~/cloud-gallery` (può anche scriverci), Tailscale attivo, driver NTFS presenti, nessun calo di tensione (misurato senza disco). Nodo **non ancora installato**: aspetta il disco.
 - **Centrale**: non esiste ancora. Script provati su un Raspberry simulato.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
@@ -15,15 +16,13 @@ Aggiornato il 20/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | guardare la galleria e controllare che foto, luoghi e persone tornino | persona | PC |
-| 2 | dare i nomi ai volti in Esplora > Persone (facoltativo, passa alla centrale) | persona | PC |
-| 3 | `esporta`, poi `ferma`, poi espellere il disco da Windows | Claude, persona | PC |
-| 4 | decidere dove tenere una seconda copia del disco | persona | |
-| 5 | collegare il disco al Pi 3, meglio con un hub USB alimentato, e ricontrollare la tensione | persona, Claude | pi3 |
-| 6 | `disco.sh collega 6E1EF80E1EF7CD59 foto`, poi `installa-nodo.sh pi3` (`docs/1-nodo.md`) | Claude | pi3 |
-| 7 | password di `galleria` e app sul telefono (`docs/4-telefono.md`) | persona | pi3, telefono |
-| 8 | provare `claude-remoto.sh`: con 1 GB di RAM può non reggere | Claude | pi3 |
-| 9 | quando arriva il Pi 5, con un suo disco ext4: centrale e ripresa dell'analisi (`docs/2-centrale.md`, `docs/6-analisi-su-pc.md`) | tutti | pi5 |
+| 1 | espellere `D:` da Windows con "Rimozione sicura" | persona | PC |
+| 2 | decidere dove tenere una seconda copia del disco | persona | |
+| 3 | collegare il disco al Pi 3, meglio con un hub USB alimentato, e ricontrollare la tensione | persona, Claude | pi3 |
+| 4 | `disco.sh collega 6E1EF80E1EF7CD59 foto`, poi `installa-nodo.sh pi3` (`docs/1-nodo.md`) | Claude | pi3 |
+| 5 | password di `galleria` e app sul telefono (`docs/4-telefono.md`) | persona | pi3, telefono |
+| 6 | provare `claude-remoto.sh`: con 1 GB di RAM può non reggere | Claude | pi3 |
+| 7 | quando arriva il Pi 5, con un suo disco ext4: centrale e ripresa dell'analisi (`docs/2-centrale.md`, `docs/6-analisi-su-pc.md`) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -40,7 +39,7 @@ Aggiornato il 20/12/2026.
 ## Da sapere
 
 - **Sul PC c'è un altro Immich della persona**, in `%USERPROFILE%\immich` (contenitore `immich_postgres`, volume `immich_model-cache`): non toccarlo.
-- `pc/.env`, `pc/.chiave` e `pc/.escludi` esistono solo sul PC e non vanno su GitHub. Account, volti e anteprime stanno nei volumi Docker `cloud-gallery-pc_*`: cancellarli vuol dire rifare l'analisi.
+- `pc/.env`, `pc/.chiave` e `pc/.escludi` esistono solo sul PC e non vanno su GitHub. Account, volti e anteprime stanno nei volumi Docker `cloud-gallery-pc_*` e nella cartella esportata. Per riaprire la galleria sul PC servono Docker Desktop acceso, il disco collegato e `analizza.ps1 avvia`; dopo altre modifiche, ad esempio nuovi nomi, va rifatto `esporta`.
 - Docker Desktop non partiva per un file bloccato: la cartella `%LOCALAPPDATA%\Docker\run` è stata rinominata in `run.bloccata-20261220`. Nulla è stato cancellato.
 - Immich prova a cercare i volti una volta sola: se il servizio non risponde, quelle foto restano senza. Rimediano `scansiona.sh` sulla centrale e `completa` sul PC.
 - Immich legge ogni video **per intero**. Su un hard disk va fatto un file alla volta: con cinque insieme la lettura era scesa da 31 MB/s a meno di 1. Il disco da 1 TB è USB 2, quindi i suoi 450 GB di video richiedono più di 4 ore. Anche leggere un video mentre si elaborano le foto rallenta molto entrambi.
@@ -62,6 +61,7 @@ Aggiornato il 20/12/2026.
 - **Analisi su PC creata e provata** (`pc/analizza.ps1`, `scripts/riprendi.sh`): account, volti, luoghi e anteprime trasferiti su una centrale vuota simulata, e la rilettura non ha rifatto nulla.
 - **Immich temporaneo avviato** sul PC con il disco vero in sola lettura. Macchine di prova rimosse.
 - **Scansione del disco avviata** sul PC, dopo che la persona ha creato l'account. All'inizio era quasi ferma: limitata la lettura a un file alla volta (anche per la centrale, in `centrale/esempio.env`) e messe le foto prima dei video.
+- **Risultato salvato e verificato**: il database, ripristinato in un contenitore temporaneo, è identico all'originale, e le anteprime ci sono tutte (16.857).
 - **Analisi delle foto completata** sul PC in circa un'ora e mezza. Due foto non riuscite al primo giro, recuperate con `completa`.
 - **Video lasciati alla centrale**: tolti dalla coda sul PC (`analizza.ps1 solo-foto`) e insegnato a `scansiona.sh` a riprendere video, anteprime e volti mancanti, un gruppo alla volta. Provato con un finto Immich, non ancora su una centrale vera.
 - **Diario e regole** aggiunti alla repo. Verificato sul PC che una sessione nuova li carichi da sola, e sul Pi 3 che possa scrivere su GitHub.

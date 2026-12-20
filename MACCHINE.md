@@ -13,7 +13,7 @@ Da aggiornare dopo ogni installazione o cambio di disco. Niente password e nient
 
 | Macchina | Uso | Disco (modello, capacità) | File system | UUID | Note |
 |---|---|---|---|---|---|
-| pi3 | foto | WD Elements, 1 TB, USB | NTFS | 6E1EF80E1EF7CD59 | **già pieno di foto e video, mai formattare**. In analisi sul PC, non ancora collegato al Pi. Sulla centrale: archivio `francesco-1tb` |
+| pi3 | foto | WD Elements, 1 TB, USB | NTFS | 6E1EF80E1EF7CD59 | **già pieno di foto e video, mai formattare**. Foto analizzate sul PC, non ancora collegato al Pi. Sulla centrale: archivio `francesco-1tb` |
 
 Uso: `foto`, `copia`, `veloce` oppure `archivio <nome>`.
 

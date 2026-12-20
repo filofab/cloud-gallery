@@ -22,3 +22,7 @@ centrale/postgres/
 # Impostazioni personali di Claude
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Analisi su PC
+pc/.chiave
+pc/.escludi

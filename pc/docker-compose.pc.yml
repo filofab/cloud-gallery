@@ -1,0 +1,59 @@
+# Immich temporaneo su un PC Windows con scheda NVIDIA, per analizzare in fretta un disco.
+# Si somma al file ufficiale centrale/docker-compose.yml: lo avvia pc/analizza.ps1.
+# Nomi, volumi e porta sono suoi, così convive con un altro Immich già presente.
+
+name: cloud-gallery-pc
+
+services:
+  immich-server:
+    container_name: cg_pc_server
+    volumes: !override
+      - dati:/data
+      - cache:/cache
+      # Il disco, in sola lettura. Sulla centrale si collegherà come archivio con lo stesso nome:
+      # Immich lo vedrà allo stesso percorso e non dovrà rifare nulla.
+      - type: bind
+        source: ${DISCO}
+        target: /mnt/archivi/${NOME}
+        read_only: true
+        bind:
+          create_host_path: false
+    ports: !override
+      # solo da questo PC
+      - '127.0.0.1:2284:2283'
+    # niente riavvio automatico: senza il disco non deve partire
+    restart: 'no'
+
+  immich-machine-learning:
+    container_name: cg_pc_volti
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION}${VARIANTE}
+    environment:
+      # Scarica i modelli prima di rispondere: le foto analizzate nel frattempo resterebbero senza volti.
+      MACHINE_LEARNING_PRELOAD__CLIP__VISUAL: ViT-B-16-SigLIP2__webli
+      MACHINE_LEARNING_PRELOAD__FACIAL_RECOGNITION__DETECTION: buffalo_l
+      MACHINE_LEARNING_PRELOAD__FACIAL_RECOGNITION__RECOGNITION: buffalo_l
+      MACHINE_LEARNING_PRELOAD__OCR__DETECTION: PP-OCRv5_mobile
+      MACHINE_LEARNING_PRELOAD__OCR__RECOGNITION: PP-OCRv5_mobile
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: 'no'
+
+  redis:
+    container_name: cg_pc_redis
+    restart: 'no'
+
+  database:
+    container_name: cg_pc_database
+    volumes: !override
+      - database:/var/lib/postgresql/data
+    restart: 'no'
+
+volumes:
+  dati:
+  cache:
+  database:

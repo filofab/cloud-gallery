@@ -6,6 +6,7 @@
 | ho un altro Raspberry, qui o in un'altra casa, con il suo disco | [B](#b-un-altro-raspberry) |
 | passo dal Pi 3 al Pi 5 con Immich | [C](#c-dal-pi-3-al-pi-5) |
 | ho già due Immich | [D](#d-due-centrali) |
+| il disco del nodo contiene anche vecchie foto | [E](#e-il-disco-del-nodo-contiene-anche-vecchie-foto) |
 
 **Regola sui doppioni.** Immich riconosce le foto *caricate o importate* dal contenuto, quindi scarta i doppioni. Quelle sui dischi esterni e raccolte da altre macchine le riconosce solo dal percorso: se la stessa foto è anche sul telefono, compare due volte. Perciò l'archivio del telefono si importa (C), i vecchi archivi si collegano (A, B).
 
@@ -79,3 +80,13 @@ sudo scripts/copia.sh && sudo scripts/verifica.sh                  # su pi3
 ## D. Due centrali
 
 Due Immich non si possono unire. Scegli quella da tenere e tratta l'altra come una fonte di foto: scarica i suoi originali o collega il suo disco, poi importa come al punto C3. Album e nomi dei volti dell'altra vanno rifatti. Più persone usano la stessa centrale con un account ciascuna.
+
+## E. Il disco del nodo contiene anche vecchie foto
+
+Un disco già pieno può fare da `foto` su un nodo: si collega così com'è e le foto nuove finiscono in `telefono/`, accanto al resto. La raccolta della sezione B prende solo `telefono/`, quindi quando arriva la centrale il disco si sposta lì come archivio:
+
+1. Prima fai una copia completa del disco su un altro: vedi [5-backup-ripristino.md](5-backup-ripristino.md).
+2. Sul nodo: `sudo scripts/disco.sh scollega foto`.
+3. Sulla centrale, che ha un suo disco `foto` ext4: sezione A, con il nome scritto in `MACCHINE.md`.
+4. Se il disco è stato analizzato su un PC, prima di creare l'account segui [6-analisi-su-pc.md](6-analisi-su-pc.md#sulla-centrale): volti e mappa sono già pronti.
+5. Le foto in `telefono/` si importano come al punto C3, da `/srv/cloud/archivi/<nome>/telefono`.

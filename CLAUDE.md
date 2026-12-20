@@ -24,6 +24,7 @@ Di centrale ce n'è **una sola**: due Immich non si possono unire.
 | aggiungere un disco con altre foto, collegare due macchine, passare dal Pi 3 al Pi 5 | `docs/3-collegare.md` |
 | configurare il telefono, liberare spazio | `docs/4-telefono.md` |
 | copie, verifica, disco rotto, ripristino | `docs/5-backup-ripristino.md` |
+| analizzare volti e mappa di un disco su un PC, portare il risultato sulla centrale | `docs/6-analisi-su-pc.md` |
 
 4. Alla fine di ogni installazione: `sudo scripts/claude-remoto.sh` (vedi sotto), poi aggiorna `MACCHINE.md`, commit e push.
 
@@ -51,5 +52,6 @@ Ogni macchina avvia da sola una sessione Claude Code in Remote Control, così la
 - `/srv/cloud/dischi/foto` disco principale (`telefono/` dal telefono, `nodi/` raccolte da altre macchine, `immich/` sulla centrale)
 - `/srv/cloud/dischi/copia` secondo disco; `/srv/cloud/dischi/veloce` SSD per database e anteprime
 - `/srv/cloud/archivi/<nome>` dischi con vecchie foto, in sola lettura
+- Su un PC Windows: `pc/analizza.ps1`. Immich temporaneo con nomi e porta propri (`cg_pc_*`, 2284): non toccare un eventuale altro Immich
 - `/etc/cloud-gallery.conf` nome e ruolo; `/var/lib/cloud-gallery/` esito di copie e verifiche
 - Ogni notte: copia alle 03:00 (`cloud-copia.timer`), sulla centrale lettura dei dischi esterni alle 05:00 (`cloud-scansiona.timer`)

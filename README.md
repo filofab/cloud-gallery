@@ -24,6 +24,7 @@ Senza Claude: lancia `scripts/controlla.sh` e segui la guida del ruolo consiglia
 3. [Collegare dischi e macchine](docs/3-collegare.md)
 4. [Configurare il telefono e liberare spazio](docs/4-telefono.md)
 5. [Copie di sicurezza e ripristino](docs/5-backup-ripristino.md)
+6. [Analizzare un disco su un PC](docs/6-analisi-su-pc.md)
 
 Macchine e dischi in uso: [MACCHINE.md](MACCHINE.md)
 

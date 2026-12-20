@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # Copia notturna. 1) raccoglie le foto dalle altre macchine, 2) copia il disco foto sul secondo disco.
 # Non propaga mai le cancellazioni; se un file cambia, la versione precedente resta in "versioni".
+# Con "a-fondo" confronta il contenuto e non solo data e dimensione: ripara anche i file rovinati, ma è lenta.
 set -euo pipefail
 # shellcheck source=scripts/comune.sh
 . "$(dirname "${BASH_SOURCE[0]}")/comune.sh"
 
+contenuto=()
+case ${1:-} in
+  '') ;;
+  a-fondo) contenuto=(--checksum) ;;
+  *) errore "uso: sudo scripts/copia.sh [a-fondo]" ;;
+esac
 serve_root "$@"
 leggi_conf
 [[ -n $NOME ]] || errore "macchina non configurata: installa prima un ruolo"
@@ -22,7 +29,7 @@ sincronizza() { # origine destinazione versioni [opzioni rsync]
   local origine=$1 destinazione=$2 versioni=$3 esito=0
   shift 3
   install -d "$destinazione"
-  rsync -rt --modify-window=2 --partial --backup --backup-dir="$versioni" --stats "$@" \
+  rsync -rt --modify-window=2 --partial --backup --backup-dir="$versioni" --stats "${contenuto[@]}" "$@" \
     "$origine" "$destinazione" | grep -E '^(Number of regular files transferred|Total transferred file size)' || esito=${PIPESTATUS[0]}
   [[ $esito -eq 0 || $esito -eq 24 ]] # 24: un file è sparito durante la copia, capita
 }

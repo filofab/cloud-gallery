@@ -63,7 +63,7 @@ fi
 
 quando=$(date '+%F %H:%M')
 if ((diversi > 0)); then
-  echo "$quando DIFFERENZE: rilancia copia.sh e poi verifica.sh" >"$CG_STATO/verifica"
+  echo "$quando DIFFERENZE: lancia \"copia.sh a-fondo\" e poi verifica.sh" >"$CG_STATO/verifica"
   codice=1
 elif ((scoperti > 0)); then
   echo "$quando UNA SOLA COPIA: non cancellare nulla dal telefono" >"$CG_STATO/verifica"

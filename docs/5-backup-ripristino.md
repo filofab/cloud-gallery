@@ -16,6 +16,7 @@ Non vengono copiati i dischi `archivio`, le anteprime (si rigenerano) e il datab
 ```bash
 scripts/controlla.sh            # in fondo: ultima copia e ultima verifica
 sudo scripts/copia.sh           # copia adesso
+sudo scripts/copia.sh a-fondo   # copia confrontando il contenuto: ripara i file rovinati, può durare ore
 sudo scripts/verifica.sh        # rilegge tutto e confronta: può durare ore
 ```
 
@@ -25,7 +26,7 @@ Risposte di `verifica.sh`:
 |---|---|
 | `OK: due copie identiche` | si può liberare spazio sul telefono |
 | `UNA SOLA COPIA` | manca il secondo disco, o la seconda copia è su un'altra macchina: lancia la verifica lì |
-| `DIFFERENZE` | rilancia `copia.sh` e poi `verifica.sh`. Se restano, un disco sta cedendo: non cancellare nulla |
+| `DIFFERENZE` | apri i file elencati, sia dal disco `foto` sia da `copia`, per capire quale è buono. Se è buono quello in `foto`: `copia.sh a-fondo`, poi `verifica.sh`. La versione sostituita resta in `versioni`. Se i file rovinati ricompaiono, un disco sta cedendo: non cancellare nulla e cambialo |
 
 Due dischi nella stessa stanza non proteggono da furto, incendio o fulmini. La protezione migliore è un Raspberry in un'altra casa ([3-collegare.md](3-collegare.md#b-un-altro-raspberry)).
 
@@ -43,6 +44,8 @@ sudo chown -R galleria:galleria /srv/cloud/dischi/foto/telefono   # solo se il d
 ```
 
 5. `sudo scripts/disco.sh scollega archivio salvataggio`, ricollegalo come `copia`, poi `copia.sh` e `verifica.sh`.
+
+Ricompaiono anche le foto cancellate prima del guasto, perché la copia le aveva conservate.
 
 ## Centrale da ricostruire
 

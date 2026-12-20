@@ -12,7 +12,7 @@ Serve una macchina a 64 bit con 8 GB di RAM (minimo 6; con 4 i volti restano spe
 | un SSD e un hard disk | SSD come `veloce` (database e anteprime), hard disk come `foto` (originali) |
 | un disco in più | `copia`: senza, non si cancella nulla dal telefono |
 
-`foto` e `veloce` devono essere ext4. I dischi NTFS o exFAT con vecchie foto si collegano come `archivio` ([3-collegare.md](3-collegare.md)). Anche con un SSD, lascia il sistema sulla microSD e usa l'SSD per i dati.
+`foto` e `veloce` devono essere ext4. I dischi NTFS o exFAT con vecchie foto si collegano come `archivio` ([3-collegare.md](3-collegare.md)). Anche con un SSD, lascia il sistema sulla microSD (almeno 32 GB: i programmi di Immich ne occupano diversi) e usa l'SSD per i dati.
 
 ## Installazione
 

@@ -7,7 +7,7 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 Aggiornato il 20/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`. Immich temporaneo acceso sul PC (`cg_pc_*`, <http://localhost:2284>), disco in sola lettura. **La scansione non è ancora partita**: manca l'account, che crea la persona.
-- **pi3**: repo scaricata in `~/cloud-gallery`, Tailscale attivo, driver NTFS presenti, nessun calo di tensione (misurato senza disco). Nodo **non ancora installato**: aspetta il disco.
+- **pi3**: repo scaricata in `~/cloud-gallery` (può anche scriverci), Tailscale attivo, driver NTFS presenti, nessun calo di tensione (misurato senza disco). Nodo **non ancora installato**: aspetta il disco.
 - **Centrale**: non esiste ancora. Script provati su un Raspberry simulato.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
 
@@ -58,4 +58,4 @@ Aggiornato il 20/12/2026.
 - **Disco da 1 TB esaminato** sul PC: file system integro, circa 8.800 immagini e 1.170 video, 404 GB liberi.
 - **Analisi su PC creata e provata** (`pc/analizza.ps1`, `scripts/riprendi.sh`): account, volti, luoghi e anteprime trasferiti su una centrale vuota simulata, e la rilettura non ha rifatto nulla.
 - **Immich temporaneo avviato** sul PC con il disco vero in sola lettura. Macchine di prova rimosse.
-- **Diario e regole** aggiunti alla repo.
+- **Diario e regole** aggiunti alla repo. Verificato sul PC che una sessione nuova li carichi da sola, e sul Pi 3 che possa scrivere su GitHub.

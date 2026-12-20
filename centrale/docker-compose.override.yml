@@ -1,0 +1,23 @@
+# Le nostre aggiunte al file ufficiale di Immich (docker-compose.yml), che resta com'è.
+# Docker Compose unisce i due file da solo. I percorsi arrivano da .env.
+
+services:
+  immich-server:
+    volumes:
+      - ${CACHE_LOCATION}:/cache
+      # Le anteprime stanno sull'SSD quando c'è: la galleria scorre molto meglio.
+      - ${THUMBS_LOCATION}:/data/thumbs
+      # Dischi con vecchie foto. rslave fa comparire qui anche quelli collegati dopo l'avvio.
+      # La sola lettura è garantita dal mount sul Raspberry (scripts/disco.sh).
+      - type: bind
+        source: /srv/cloud/archivi
+        target: /mnt/archivi
+        read_only: true
+        bind:
+          propagation: rslave
+      # Foto raccolte dagli altri Raspberry (scripts/collega.sh).
+      - /srv/cloud/dischi/foto/nodi:/mnt/nodi:ro
+
+  database:
+    environment:
+      DB_STORAGE_TYPE: ${DB_STORAGE_TYPE:-SSD}

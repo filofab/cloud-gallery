@@ -1,0 +1,24 @@
+# Segreti
+.env
+*.env
+!centrale/esempio.env
+*.key
+*.pem
+id_*
+
+# Dati di Immich, se qualcuno lo avvia con i percorsi predefiniti
+centrale/cache/
+centrale/library/
+centrale/postgres/
+
+# Foto e video non vanno mai su GitHub
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[hH][eE][iI][cC]
+*.[mM][oO][vV]
+*.[mM][pP]4
+*.[dD][nN][gG]
+
+# Impostazioni personali di Claude
+.claude/settings.local.json
+CLAUDE.local.md

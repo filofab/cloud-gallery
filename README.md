@@ -1,0 +1,32 @@
+# Cloud Gallery
+
+Foto e video del telefono sui tuoi dischi, con Raspberry Pi.
+
+- **Nodo** (Pi 3): riceve le foto dal telefono e le salva su un disco.
+- **Centrale** (Pi 5 da 8 GB): [Immich](https://immich.app), cioè galleria, riconoscimento dei volti, mappa e ricerca.
+
+Telefono, Raspberry e galleria si parlano attraverso [Tailscale](https://tailscale.com), in casa e fuori, senza aprire porte sul router.
+
+Qui ci sono solo istruzioni, script e configurazione. Foto, password e chiavi non vanno mai su GitHub.
+
+## Su una macchina nuova
+
+1. Installa Raspberry Pi OS Lite **a 64 bit** con Raspberry Pi Imager, attivando SSH.
+2. Dai alla macchina l'accesso a questa repo e clonala: [docs/1-nodo.md](docs/1-nodo.md#1-scaricare-la-repo).
+3. Apri `claude` nella cartella e scrivi "installa questa macchina". Le istruzioni sono in [CLAUDE.md](CLAUDE.md).
+
+Senza Claude: lancia `scripts/controlla.sh` e segui la guida del ruolo consigliato.
+
+## Guide
+
+1. [Installare un nodo](docs/1-nodo.md)
+2. [Installare la centrale con Immich](docs/2-centrale.md)
+3. [Collegare dischi e macchine](docs/3-collegare.md)
+4. [Configurare il telefono e liberare spazio](docs/4-telefono.md)
+5. [Copie di sicurezza e ripristino](docs/5-backup-ripristino.md)
+
+Macchine e dischi in uso: [MACCHINE.md](MACCHINE.md)
+
+## Prima di cancellare foto dal telefono
+
+Servono due copie su due dischi diversi, e `sudo scripts/verifica.sh` deve rispondere `OK: due copie identiche`.

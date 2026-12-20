@@ -17,12 +17,15 @@ montato "$CG_FOTO" || errore "manca il disco delle foto: scripts/disco.sh elenco
 installa_pacchetti openssh-server rsync python3 jq
 crea_utente_galleria
 
-# Cartella in cui scrive il telefono. Su NTFS ed exFAT i permessi li decide il mount.
+# Cartella in cui scrive il telefono. Su exFAT i permessi li decide il mount; ntfs3 invece
+# salva proprietario e permessi dei file nuovi, quindi va trattato come un file system Linux.
 install -d "$CG_FOTO/telefono"
-if [[ $(findmnt -n -o FSTYPE --mountpoint "$CG_FOTO") =~ ^(ext4|xfs|btrfs)$ ]]; then
+if [[ $(findmnt -n -o FSTYPE --mountpoint "$CG_FOTO") =~ ^(ext4|xfs|btrfs|ntfs3)$ ]]; then
   chown galleria:galleria "$CG_FOTO/telefono"
   chmod 2750 "$CG_FOTO/telefono"
 fi
+runuser -u galleria -- test -w "$CG_FOTO/telefono" ||
+  errore "l'utente galleria non può scrivere in $CG_FOTO/telefono"
 
 # L'utente "galleria" può solo trasferire file e vede solo i dischi di cloud-gallery.
 regole=/etc/ssh/sshd_config.d/50-cloud-gallery.conf

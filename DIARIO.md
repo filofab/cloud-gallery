@@ -8,7 +8,7 @@ Aggiornato il 20/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): collegato al Pi 3 come disco `foto`, così com'è, 405 GB liberi. Nessun file già presente è stato toccato.
 - **Risultato dell'analisi**: sul PC in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018` (3,2 GB). Contiene 8.228 foto, 273 persone di cui 6 con un nome, 1.484 foto sulla mappa. Serve per la futura centrale: **non cancellarla**. I video sono da leggere lì, 1.134 su 1.170.
-- **pi3**: nodo installato, ma **non può ancora ricevere foto**: la cartella `telefono` appartiene a root e `galleria` non può scriverci (errore in `installa-nodo.sh` con NTFS). Manca anche la password di `galleria`. Il disco è senza hub alimentato.
+- **pi3**: nodo installato e pronto a ricevere: cartella `telefono` scrivibile da `galleria`, password impostata dalla persona. L'invio dal telefono non è ancora provato. Disco senza hub alimentato.
 - **Centrale**: non esiste ancora. Script provati su un Raspberry simulato.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
 
@@ -16,13 +16,11 @@ Aggiornato il 20/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | correggere `installa-nodo.sh`: con `ntfs3` la cartella `telefono` deve appartenere a `galleria` | Claude | repo |
-| 2 | `git pull` e rilanciare `sudo scripts/installa-nodo.sh pi3`, poi controllare che `galleria` possa scrivere | Claude, persona | pi3 |
-| 3 | password di `galleria`, app sul telefono e prova con poche foto (`docs/4-telefono.md`) | persona | pi3, telefono |
-| 4 | decidere dove tenere una seconda copia del disco | persona | |
-| 5 | ricontrollare la tensione durante il primo trasferimento vero | Claude | pi3 |
-| 6 | provare `claude-remoto.sh`: con 1 GB di RAM può non reggere | Claude | pi3 |
-| 7 | quando arriva il Pi 5, con un suo disco ext4: centrale e ripresa dell'analisi (`docs/2-centrale.md`, `docs/6-analisi-su-pc.md`) | tutti | pi5 |
+| 1 | app sul telefono e prova con poche foto (`docs/4-telefono.md`) | persona, Claude | pi3, telefono |
+| 2 | decidere dove tenere una seconda copia del disco | persona | |
+| 3 | ricontrollare la tensione durante il primo trasferimento vero | Claude | pi3 |
+| 4 | provare `claude-remoto.sh`: con 1 GB di RAM può non reggere | Claude | pi3 |
+| 5 | quando arriva il Pi 5, con un suo disco ext4: centrale e ripresa dell'analisi (`docs/2-centrale.md`, `docs/6-analisi-su-pc.md`) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -68,3 +66,4 @@ Aggiornato il 20/12/2026.
 - **Diario e regole** aggiunti alla repo. Verificato sul PC che una sessione nuova li carichi da sola, e sul Pi 3 che possa scrivere su GitHub.
 - **Tensione del Pi 3**: un calo di 6 secondi alle 21:04, prima che il disco fosse rilevato, mentre si spostavano dispositivi USB. Poi 2 minuti di lettura dal disco (4,2 GB) senza altri cali. La scrittura prolungata non è stata provata.
 - **Disco da 1 TB collegato e nodo `pi3` installato** sul Raspberry vero. Trovato un errore: la cartella `telefono` è di root con permessi 755, quindi `galleria` non può scriverci. Da correggere prima di usare il telefono.
+- **Errore dei permessi corretto** in `installa-nodo.sh`: con `ntfs3` la cartella `telefono` ora appartiene a `galleria`, e lo script controlla che possa scriverci. Rilanciato sul pi3 con successo. Password di `galleria` impostata dalla persona.

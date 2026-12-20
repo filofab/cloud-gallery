@@ -28,6 +28,8 @@ Senza Claude: lancia `scripts/controlla.sh` e segui la guida del ruolo consiglia
 
 Macchine e dischi in uso: [MACCHINE.md](MACCHINE.md)
 
+A che punto siamo e cosa è stato fatto: [DIARIO.md](DIARIO.md). Le sessioni Claude lo leggono da sole, purché aperte **dentro la cartella della repo**.
+
 ## Prima di cancellare foto dal telefono
 
 Servono due copie su due dischi diversi, e `sudo scripts/verifica.sh` deve rispondere `OK: due copie identiche`.

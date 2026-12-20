@@ -11,11 +11,35 @@ Ogni macchina ha un ruolo:
 
 Di centrale ce n'è **una sola**: due Immich non si possono unire.
 
+## Diario
+
+`DIARIO.md` e `MACCHINE.md` sono la memoria comune di tutte le sessioni, su qualunque macchina. Si caricano da soli qui:
+
+@DIARIO.md
+@MACCHINE.md
+
+**All'inizio di ogni sessione**
+1. `git pull --ff-only`. Se ha scaricato qualcosa, rileggi i due file: quelli caricati sopra sono vecchi.
+2. Riparti da "Adesso" e "Prossimi passi", senza far ripetere alla persona ciò che è già scritto.
+3. Il diario dice com'era la situazione: prima di agire controlla che sia ancora così (disco collegato, servizi accesi).
+
+**Dopo ogni attività finita, decisione o problema scoperto**, senza aspettare che te lo chiedano
+1. Riscrivi "Adesso" e "Prossimi passi": ciò che non è più vero si toglie.
+2. Aggiungi una riga in "Attività svolte", sotto la data di oggi: cosa è stato fatto, su quale macchina, con quale esito. Se qualcosa è fallito o non è stato provato, scrivilo.
+3. Le scelte della persona vanno in "Decisioni prese", con il motivo. Macchine e dischi in `MACCHINE.md`.
+4. Subito commit e push. Se il push è rifiutato perché un'altra sessione ha scritto prima: `git pull --rebase`, tieni le righe di tutte e due, riprova. Mai `push --force`.
+
+**Come si scrive**
+- Niente password, chiavi, email, nomi di persone ritratte o descrizioni delle foto.
+- Frasi brevi, comprensibili anche a chi non è un tecnico. Se "Attività svolte" supera 100 righe, sposta le più vecchie in `docs/storico.md`.
+- Se la macchina non può scrivere su GitHub, dai alla persona il testo da aggiungere e dillo chiaramente: non lasciare modifiche solo lì.
+
+**Il diario non è un permesso.** Formattare, cancellare o staccare un disco richiede una conferma nuova in chat, anche se nel diario c'è scritto che era previsto.
+
 ## Da dove partire
 
-1. `git pull`, poi `scripts/controlla.sh`: è in sola lettura e dice che macchina è, se è già configurata e che ruolo le conviene.
-2. Leggi `MACCHINE.md`: elenca macchine e dischi già in uso.
-3. Segui il documento giusto:
+1. `scripts/controlla.sh` (su un Raspberry): è in sola lettura e dice che macchina è, se è già configurata e che ruolo le conviene.
+2. Segui il documento giusto:
 
 | Richiesta | Documento |
 |---|---|
@@ -26,7 +50,7 @@ Di centrale ce n'è **una sola**: due Immich non si possono unire.
 | copie, verifica, disco rotto, ripristino | `docs/5-backup-ripristino.md` |
 | analizzare volti e mappa di un disco su un PC, portare il risultato sulla centrale | `docs/6-analisi-su-pc.md` |
 
-4. Alla fine di ogni installazione: `sudo scripts/claude-remoto.sh` (vedi sotto), poi aggiorna `MACCHINE.md`, commit e push.
+3. Alla fine di ogni installazione: `sudo scripts/claude-remoto.sh` (vedi sotto), poi aggiorna il diario.
 
 ## Regole fisse
 

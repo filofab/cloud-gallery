@@ -6,7 +6,8 @@ Da aggiornare dopo ogni installazione o cambio di disco. Niente password e nient
 
 | Nome | Modello | Ruolo | Indirizzo Tailscale | Sessione Claude | Note |
 |---|---|---|---|---|---|
-| pi3 | Raspberry Pi 3 | nodo | 100.77.107.2 | claude-gallery-pi3 | da installare |
+| pi3 | Raspberry Pi 3 Model B, 1 GB, Debian 13 | nodo | 100.77.107.2 | claude-gallery-pi3 | repo scaricata, nodo da installare |
+| pc | PC Windows 11, NVIDIA RTX 3050 | analisi temporanea | | | non è un server: serve solo per `pc/analizza.ps1` |
 
 ## Dischi
 

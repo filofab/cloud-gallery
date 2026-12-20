@@ -1,0 +1,61 @@
+# Diario
+
+Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude aperta in questa cartella lo carica da sola e lo aggiorna: le regole sono in `CLAUDE.md`, sezione "Diario".
+
+## Adesso
+
+Aggiornato il 20/12/2026.
+
+- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`. Immich temporaneo acceso sul PC (`cg_pc_*`, <http://localhost:2284>), disco in sola lettura. **La scansione non è ancora partita**: manca l'account, che crea la persona.
+- **pi3**: repo scaricata in `~/cloud-gallery`, Tailscale attivo, driver NTFS presenti, nessun calo di tensione (misurato senza disco). Nodo **non ancora installato**: aspetta il disco.
+- **Centrale**: non esiste ancora. Script provati su un Raspberry simulato.
+- **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
+
+## Prossimi passi
+
+| # | Cosa | Chi | Dove |
+|---|---|---|---|
+| 1 | creare l'account: `pc\analizza.ps1 account` | persona | PC |
+| 2 | seguire la scansione con `stato`; a fine lavoro, se ci sono falliti, `completa` | Claude | PC |
+| 3 | dare i nomi ai volti in Esplora > Persone (facoltativo, passa alla centrale) | persona | PC |
+| 4 | `esporta`, poi `ferma`, poi espellere il disco da Windows | Claude, persona | PC |
+| 5 | decidere dove tenere una seconda copia del disco | persona | |
+| 6 | collegare il disco al Pi 3, meglio con un hub USB alimentato, e ricontrollare la tensione | persona, Claude | pi3 |
+| 7 | `disco.sh collega 6E1EF80E1EF7CD59 foto`, poi `installa-nodo.sh pi3` (`docs/1-nodo.md`) | Claude | pi3 |
+| 8 | password di `galleria` e app sul telefono (`docs/4-telefono.md`) | persona | pi3, telefono |
+| 9 | provare `claude-remoto.sh`: con 1 GB di RAM può non reggere | Claude | pi3 |
+| 10 | quando arriva il Pi 5, con un suo disco ext4: centrale e ripresa dell'analisi (`docs/2-centrale.md`, `docs/6-analisi-su-pc.md`) | tutti | pi5 |
+
+## Decisioni prese
+
+- **Pi 3 = nodo, futuro Pi 5 da 8 GB = centrale.** Immich non gira con 1 GB di RAM, quindi sul Pi 3 volti e mappa non si vedono.
+- **Analisi dei volti sul PC**, che ha una scheda NVIDIA. Il risultato passa poi alla centrale senza rifare il lavoro.
+- **Nome del disco: `francesco-1tb`.** Sulla centrale va collegato come archivio con questo nome, altrimenti Immich rifà tutto.
+- **Sul Pi 3 lo stesso disco fa da `foto`**, così com'è, senza formattare. Le foto nuove vanno in `telefono/`.
+- **Cartelle saltate dall'analisi**: `filo/Dishonored*` e `filo/Nuova cartella (2)`, che contengono giochi.
+- **Doppioni sul disco** (circa 750 gruppi, 25 GB): non si toccano senza una richiesta esplicita.
+- **Tutto passa da Tailscale**, nessuna porta aperta sul router.
+- **Una sessione Claude a ogni accensione** su ogni macchina, di nome `claude-gallery-<macchina>`.
+
+## Da sapere
+
+- **Sul PC c'è un altro Immich della persona**, in `%USERPROFILE%\immich` (contenitore `immich_postgres`, volume `immich_model-cache`): non toccarlo.
+- `pc/.env`, `pc/.chiave` e `pc/.escludi` esistono solo sul PC e non vanno su GitHub. Account, volti e anteprime stanno nei volumi Docker `cloud-gallery-pc_*`: cancellarli vuol dire rifare l'analisi.
+- Docker Desktop non partiva per un file bloccato: la cartella `%LOCALAPPDATA%\Docker\run` è stata rinominata in `run.bloccata-20261220`. Nulla è stato cancellato.
+- Immich prova a cercare i volti una volta sola: se il servizio non risponde, quelle foto restano senza. Rimediano `scansiona.sh` sulla centrale e `completa` sul PC.
+- Con un disco staccato, la scansione di Immich ne mette tutte le foto nel cestino: usare sempre gli script, che controllano prima.
+
+**Mai provato dal vero**: un Raspberry reale con il disco, l'invio dal telefono, dischi exFAT, la sessione remota a ogni accensione.
+
+## Attività svolte
+
+### 20/12/2026
+
+- **Progetto creato**: script, guide e configurazione per nodo e centrale (Immich v4.0.0).
+- **Nodo provato** su un Raspberry simulato: 45 prove su 45, più il ripristino dopo un disco rotto. Corretto: un file rovinato nella seconda copia veniva segnalato ma mai riparato, ora c'è `copia.sh a-fondo`.
+- **Centrale provata** su un Raspberry simulato: 43 prove su 46. Le 3 fallite avevano una sola causa, i volti persi mentre si scaricavano i modelli. Corretto in `scansiona.sh` e riprovato con successo.
+- **Pi 3 preparato** dalla sessione PI3: chiave di accesso alla repo, repo scaricata, controllo in sola lettura.
+- **Disco da 1 TB esaminato** sul PC: file system integro, circa 8.800 immagini e 1.170 video, 404 GB liberi.
+- **Analisi su PC creata e provata** (`pc/analizza.ps1`, `scripts/riprendi.sh`): account, volti, luoghi e anteprime trasferiti su una centrale vuota simulata, e la rilettura non ha rifatto nulla.
+- **Immich temporaneo avviato** sul PC con il disco vero in sola lettura. Macchine di prova rimosse.
+- **Diario e regole** aggiunti alla repo.

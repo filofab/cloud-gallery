@@ -16,7 +16,7 @@ chmod 600 ~/.ssh/config
 cat ~/.ssh/cloud-gallery-repo.pub
 ```
 
-La riga stampata è la chiave pubblica: si può copiare in chat. Su GitHub la aggiunge il proprietario: repo `cloud-gallery` > Settings > Deploy keys > Add deploy key. Spunta "Allow write access" solo se da quella macchina si vogliono anche salvare modifiche, per esempio a `MACCHINE.md`.
+La riga stampata è la chiave pubblica: si può copiare in chat. Su GitHub la aggiunge il proprietario: repo `cloud-gallery` > Settings > Deploy keys > Add deploy key. Spunta "Allow write access": serve alle sessioni Claude su quella macchina per aggiornare il diario. Senza, possono solo leggerlo. Per cambiare idea dopo, su GitHub la chiave va eliminata e aggiunta di nuovo.
 
 ```bash
 git clone git@github.com:filofab/cloud-gallery.git ~/cloud-gallery

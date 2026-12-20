@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fa rileggere a Immich i dischi esterni e le foto raccolte, saltando i dischi staccati:
 # altrimenti Immich ne metterebbe tutte le foto nel cestino e dopo 30 giorni perderebbe album e volti.
+# Poi rimette in coda le foto rimaste senza volti: Immich ci prova una volta sola.
 set -euo pipefail
 # shellcheck source=scripts/comune.sh
 . "$(dirname "${BASH_SOURCE[0]}")/comune.sh"
@@ -46,7 +47,7 @@ disponibile() {
 salva_chiave() {
   local valore
   info "In Immich: icona del profilo > Impostazioni account > Chiavi API > Nuova."
-  info "Permessi: library.read, library.create, library.update, user.read"
+  info "Permessi: library.read, library.create, library.update, user.read, job.create"
   read -rsp "Incolla la chiave (non viene mostrata): " valore
   echo
   [[ $valore =~ ^[A-Za-z0-9_-]{20,}$ ]] || errore "non sembra una chiave API"
@@ -78,6 +79,16 @@ mostra() {
   info "Immich sta leggendo \"$nome\": anteprime, mappa e volti arrivano un po' alla volta."
 }
 
+# Se il servizio dei volti non risponde (per esempio mentre scarica i modelli) Immich salta le foto
+# e non le riprende più. Qui tornano in coda solo quelle mancanti.
+completa() {
+  local coda
+  for coda in faceDetection smartSearch ocr; do
+    # fallisce se la coda sta già lavorando: in quel caso va bene così
+    api PUT "/jobs/$coda" '{"command":"start","force":false}' >/dev/null 2>&1 || true
+  done
+}
+
 scansiona_tutto() {
   local elenco id nome percorsi p ok saltati=0
   [[ -s $segreto ]] || { info "Nessuna chiave API salvata: nulla da fare (scansiona.sh chiave)"; return 0; }
@@ -95,6 +106,7 @@ scansiona_tutto() {
     fi
   done < <(jq -r '.[] | [.id, .name, (.importPaths | tojson)] | join("\t")' <<<"$elenco")
   ((saltati == 0)) || info "Raccolte saltate: $saltati. Ricollega i dischi e rilancia."
+  completa
 }
 
 [[ ${1:-} != -h && ${1:-} != --help ]] || uso 0

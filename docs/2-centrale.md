@@ -1,7 +1,5 @@
 # Installare la centrale con Immich
 
-> Stato al 20/12/2026: prove su un Raspberry simulato ancora in corso.
-
 Serve una macchina a 64 bit con 8 GB di RAM (minimo 6; con 4 i volti restano spenti), per esempio un Pi 5. Di centrale ce n'è una sola.
 
 ## Dischi
@@ -65,5 +63,6 @@ Aggiorna anche l'app sul telefono, poi commit e push dei due file.
 |---|---|
 | il database non parte e parla di "page size" | il Pi 5 usa pagine da 16 KB: aggiungi `kernel=kernel8.img` in fondo a `/boot/firmware/config.txt` e riavvia |
 | Docker non parte dopo un riavvio | un disco è staccato: è voluto. Ricollegalo, poi `sudo systemctl start docker` |
+| alcune foto non hanno volti, nei log c'è "Machine learning request failed" | il servizio dei volti non rispondeva, di solito perché scaricava i modelli. Ogni notte `scansiona.sh` riprova; per farlo subito: `sudo scripts/scansiona.sh` |
 | tutto è lento durante la prima analisi | normale. Amministrazione > Code di lavoro mostra a che punto è |
 | log | `cd centrale && sudo docker compose logs --tail 50` |

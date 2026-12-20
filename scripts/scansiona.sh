@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fa rileggere a Immich i dischi esterni e le foto raccolte, saltando i dischi staccati:
 # altrimenti Immich ne metterebbe tutte le foto nel cestino e dopo 30 giorni perderebbe album e volti.
-# Poi rimette in coda le foto rimaste senza volti: Immich ci prova una volta sola.
+# Poi completa ciò che manca: video mai letti, anteprime, volti.
 set -euo pipefail
 # shellcheck source=scripts/comune.sh
 . "$(dirname "${BASH_SOURCE[0]}")/comune.sh"
@@ -47,7 +47,7 @@ disponibile() {
 salva_chiave() {
   local valore
   info "In Immich: icona del profilo > Impostazioni account > Chiavi API > Nuova."
-  info "Permessi: library.read, library.create, library.update, user.read, job.create"
+  info "Permessi: library.read, library.create, library.update, user.read, job.create, queue.read"
   read -rsp "Incolla la chiave (non viene mostrata): " valore
   echo
   [[ $valore =~ ^[A-Za-z0-9_-]{20,}$ ]] || errore "non sembra una chiave API"
@@ -79,13 +79,33 @@ mostra() {
   info "Immich sta leggendo \"$nome\": anteprime, mappa e volti arrivano un po' alla volta."
 }
 
-# Se il servizio dei volti non risponde (per esempio mentre scarica i modelli) Immich salta le foto
-# e non le riprende più. Qui tornano in coda solo quelle mancanti.
+in_coda() { # quanti lavori restano nelle code indicate, escluse quelle messe in pausa a mano
+  api GET /queues | jq --arg nomi "$1" '[.[] | select((.isPaused | not) and (.name as $n | $nomi | split(" ") | index($n)))
+    | .statistics | .active + .waiting + .delayed] | add // 0'
+}
+
+# Rimette in coda solo ciò che manca: i video che il PC ha lasciato alla centrale e le foto saltate
+# mentre il servizio dei volti non rispondeva. Immich da solo non le riprende.
+# Un gruppo alla volta: letture contemporanee paralizzano un hard disk.
 completa() {
-  local coda
-  for coda in faceDetection smartSearch ocr; do
-    # fallisce se la coda sta già lavorando: in quel caso va bene così
-    api PUT "/jobs/$coda" '{"command":"start","force":false}' >/dev/null 2>&1 || true
+  local gruppo coda restano
+  for gruppo in metadataExtraction thumbnailGeneration "faceDetection smartSearch ocr"; do
+    for coda in $gruppo; do
+      # fallisce se la coda sta già lavorando: in quel caso va bene così
+      api PUT "/jobs/$coda" '{"command":"start","force":false}' >/dev/null 2>&1 || true
+    done
+    sleep 3
+    restano=$(in_coda "$gruppo") || { avviso "la chiave API non può leggere le code: ricreala con scansiona.sh chiave"; return 0; }
+    ((restano > 0)) || continue
+    # Di notte, avviato da systemd, aspetta e prosegue. A mano restituisce subito il terminale.
+    if [[ ${SYSTEMD_EXEC_PID:-} != "$$" ]]; then
+      info "Immich sta completando $restano file. I passi successivi partono stanotte, o rilanciando questo comando."
+      return 0
+    fi
+    while ((restano > 0)); do
+      sleep "${CG_ATTESA:-60}"
+      restano=$(in_coda "$gruppo") || return 0
+    done
   done
 }
 

@@ -5,10 +5,11 @@
 #   analizza.ps1 account                     crea l'account di Immich (o entra) e avvia la lettura
 #   analizza.ps1 stato                       a che punto è
 #   analizza.ps1 completa                    ritenta le foto non riuscite
+#   analizza.ps1 solo-foto                   lascia i video alla centrale
 #   analizza.ps1 esporta -Dove C:\cartella   salva il risultato
 #   analizza.ps1 ferma                       da fare prima di staccare il disco
 param(
-    [Parameter(Position = 0)][ValidateSet('avvia', 'account', 'stato', 'completa', 'esporta', 'ferma')][string]$Azione = 'stato',
+    [Parameter(Position = 0)][ValidateSet('avvia', 'account', 'stato', 'completa', 'solo-foto', 'esporta', 'ferma')][string]$Azione = 'stato',
     [string]$Disco,
     [string]$Nome,
     [string]$Escludi = '',
@@ -133,6 +134,14 @@ function Avvia {
     if (-not (Test-Path $fileChiave)) { Write-Host 'Adesso: analizza.ps1 account' }
 }
 
+function Solo-Foto {
+    # I video sono gli ultimi lavori di "date e luoghi", e leggerli per intero frena le foto.
+    # Si svuota solo l'elenco dei lavori: i video restano in galleria e la centrale li riprende da qui.
+    $null = Api PUT '/jobs/metadataExtraction' @{ command = 'empty'; force = $false }
+    if ((Valore 'VIDEO') -ne 'no') { [IO.File]::AppendAllText($fileEnv, "# I video li legge la centrale`nVIDEO=no`n", $senzaBom) }
+    Write-Host 'Video tolti dalla coda: il PC finisce le foto. A che punto è: analizza.ps1 stato'
+}
+
 function In-Chiaro($sicura) {
     $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sicura)
     try { [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) }
@@ -193,7 +202,10 @@ function Stato {
 
 function Completa {
     # force = false: solo ciò che manca. Immich da solo non riprova.
-    foreach ($coda in 'metadataExtraction', 'thumbnailGeneration', 'smartSearch', 'faceDetection', 'ocr') {
+    $code = 'metadataExtraction', 'thumbnailGeneration', 'smartSearch', 'faceDetection', 'ocr'
+    # dopo "solo-foto" le prime due rimetterebbero in coda i video
+    if ((Valore 'VIDEO') -eq 'no') { $code = $code | Select-Object -Skip 2 }
+    foreach ($coda in $code) {
         try {
             $null = Api PUT "/jobs/$coda" @{ command = 'clear-failed'; force = $false }
             $null = Api PUT "/jobs/$coda" @{ command = 'start'; force = $false }
@@ -235,6 +247,7 @@ switch ($Azione) {
     'account' { Account }
     'stato' { Stato }
     'completa' { Completa }
+    'solo-foto' { Solo-Foto }
     'esporta' { Esporta }
     'ferma' { Compose stop; Write-Host 'Fermato: ora si può espellere il disco. Il risultato resta su questo PC.' }
 }

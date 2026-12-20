@@ -6,7 +6,7 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 Aggiornato il 20/12/2026.
 
-- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`. Immich temporaneo acceso sul PC (`cg_pc_*`, <http://localhost:2284>), disco in sola lettura. **Scansione in corso** dalle 18:17 del 20/12: 8.228 foto e 1.170 video, prima le foto e poi i video. Non staccare il disco e non spegnere il PC.
+- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`. Immich temporaneo acceso sul PC (`cg_pc_*`, <http://localhost:2284>), disco in sola lettura. **Scansione delle foto in corso** dal 20/12: 8.228 foto, date e luoghi già letti, volti in lavorazione. I video restano alla centrale: 1.135 su 1.170 ancora da leggere. Non staccare il disco e non spegnere il PC.
 - **pi3**: repo scaricata in `~/cloud-gallery` (può anche scriverci), Tailscale attivo, driver NTFS presenti, nessun calo di tensione (misurato senza disco). Nodo **non ancora installato**: aspetta il disco.
 - **Centrale**: non esiste ancora. Script provati su un Raspberry simulato.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
@@ -30,6 +30,7 @@ Aggiornato il 20/12/2026.
 
 - **Pi 3 = nodo, futuro Pi 5 da 8 GB = centrale.** Immich non gira con 1 GB di RAM, quindi sul Pi 3 volti e mappa non si vedono.
 - **Analisi dei volti sul PC**, che ha una scheda NVIDIA. Il risultato passa poi alla centrale senza rifare il lavoro.
+- **Sul PC si analizzano solo le foto; i video li leggerà la futura centrale da 8 GB.** Insieme si rallentavano a vicenda. La centrale li riprende da sola con `scansiona.sh`. Fino ad allora sono in galleria senza anteprima.
 - **Nome del disco: `francesco-1tb`.** Sulla centrale va collegato come archivio con questo nome, altrimenti Immich rifà tutto.
 - **Sul Pi 3 lo stesso disco fa da `foto`**, così com'è, senza formattare. Le foto nuove vanno in `telefono/`.
 - **Cartelle saltate dall'analisi**: `filo/Dishonored*` e `filo/Nuova cartella (2)`, che contengono giochi.
@@ -43,7 +44,7 @@ Aggiornato il 20/12/2026.
 - `pc/.env`, `pc/.chiave` e `pc/.escludi` esistono solo sul PC e non vanno su GitHub. Account, volti e anteprime stanno nei volumi Docker `cloud-gallery-pc_*`: cancellarli vuol dire rifare l'analisi.
 - Docker Desktop non partiva per un file bloccato: la cartella `%LOCALAPPDATA%\Docker\run` è stata rinominata in `run.bloccata-20261220`. Nulla è stato cancellato.
 - Immich prova a cercare i volti una volta sola: se il servizio non risponde, quelle foto restano senza. Rimediano `scansiona.sh` sulla centrale e `completa` sul PC.
-- Immich legge ogni video **per intero**. Su un hard disk va fatto un file alla volta: con cinque insieme la lettura era scesa da 31 MB/s a meno di 1. Il disco da 1 TB è USB 2, quindi i suoi 450 GB di video richiedono più di 4 ore.
+- Immich legge ogni video **per intero**. Su un hard disk va fatto un file alla volta: con cinque insieme la lettura era scesa da 31 MB/s a meno di 1. Il disco da 1 TB è USB 2, quindi i suoi 450 GB di video richiedono più di 4 ore. Anche leggere un video mentre si elaborano le foto rallenta molto entrambi.
 - Immich salta le cartelle nascoste: sul disco sono 378 miniature di servizio, non foto vere.
 - **Una scheda SD da 64 GB dà errori di lettura su Windows** (20/12 e forse 11/10). Non è il disco da 1 TB, che non ha errori registrati. Da non usare per un Raspberry.
 - Con un disco staccato, la scansione di Immich ne mette tutte le foto nel cestino: usare sempre gli script, che controllano prima.
@@ -62,4 +63,5 @@ Aggiornato il 20/12/2026.
 - **Analisi su PC creata e provata** (`pc/analizza.ps1`, `scripts/riprendi.sh`): account, volti, luoghi e anteprime trasferiti su una centrale vuota simulata, e la rilettura non ha rifatto nulla.
 - **Immich temporaneo avviato** sul PC con il disco vero in sola lettura. Macchine di prova rimosse.
 - **Scansione del disco avviata** sul PC, dopo che la persona ha creato l'account. All'inizio era quasi ferma: limitata la lettura a un file alla volta (anche per la centrale, in `centrale/esempio.env`) e messe le foto prima dei video.
+- **Video lasciati alla centrale**: tolti dalla coda sul PC (`analizza.ps1 solo-foto`) e insegnato a `scansiona.sh` a riprendere video, anteprime e volti mancanti, un gruppo alla volta. Provato con un finto Immich, non ancora su una centrale vera.
 - **Diario e regole** aggiunti alla repo. Verificato sul PC che una sessione nuova li carichi da sola, e sul Pi 3 che possa scrivere su GitHub.

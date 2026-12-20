@@ -106,6 +106,9 @@ function Avvia {
             'IMMICH_CONFIG_LIBRARY_SCAN_ENABLED=false'
             '# Nessuna copia ridotta dei video: riempirebbe il disco del PC.'
             'IMMICH_CONFIG_FFMPEG_TRANSCODE=disabled'
+            '# Immich legge ogni video per intero: più file insieme paralizzano un hard disk (da 30 MB/s a meno di 1).'
+            'IMMICH_CONFIG_JOB_METADATA_EXTRACTION_CONCURRENCY=1'
+            'IMMICH_CONFIG_JOB_THUMBNAIL_GENERATION_CONCURRENCY=2'
         )
         [IO.File]::WriteAllText($fileEnv, ($righe -join "`n") + "`n", $senzaBom)
         [IO.File]::WriteAllText($fileEscludi, (($Escludi -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join "`n"), $senzaBom)

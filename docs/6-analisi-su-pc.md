@@ -24,6 +24,8 @@ Nome, email e password li scrive la persona. È l'account che poi userà sulla c
 powershell -ExecutionPolicy Bypass -File pc\analizza.ps1 stato
 ```
 
+Quanto dura dipende dal disco, perché Immich legge ogni video per intero: un hard disk USB 2 fa circa 30 MB/s, cioè più di 4 ore per 450 GB di video. Il PC non deve andare in sospensione.
+
 Se dice che alcuni file non sono riusciti, lancia una volta `completa` al posto di `stato`: riprova solo quelli. Se restano gli stessi, sono file rovinati.
 
 Quando dice "Analisi finita", in Esplora > Persone si possono dare i nomi ai volti e unire i doppioni: anche questo passa alla centrale. Poi:

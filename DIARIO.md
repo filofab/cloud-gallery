@@ -6,7 +6,7 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 Aggiornato il 20/12/2026.
 
-- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`. Immich temporaneo acceso sul PC (`cg_pc_*`, <http://localhost:2284>), disco in sola lettura. **La scansione non è ancora partita**: manca l'account, che crea la persona.
+- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`. Immich temporaneo acceso sul PC (`cg_pc_*`, <http://localhost:2284>), disco in sola lettura. **Scansione in corso** dalle 18:17 del 20/12: 8.228 foto e 1.170 video, prima le foto e poi i video. Non staccare il disco e non spegnere il PC.
 - **pi3**: repo scaricata in `~/cloud-gallery` (può anche scriverci), Tailscale attivo, driver NTFS presenti, nessun calo di tensione (misurato senza disco). Nodo **non ancora installato**: aspetta il disco.
 - **Centrale**: non esiste ancora. Script provati su un Raspberry simulato.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
@@ -15,8 +15,8 @@ Aggiornato il 20/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | creare l'account: `pc\analizza.ps1 account` | persona | PC |
-| 2 | seguire la scansione con `stato`; a fine lavoro, se ci sono falliti, `completa` | Claude | PC |
+| 1 | seguire la scansione con `pc\analizza.ps1 stato`; a fine lavoro, se ci sono falliti, `completa` | Claude | PC |
+| 2 | guardare la galleria e controllare che foto, luoghi e persone tornino | persona | PC |
 | 3 | dare i nomi ai volti in Esplora > Persone (facoltativo, passa alla centrale) | persona | PC |
 | 4 | `esporta`, poi `ferma`, poi espellere il disco da Windows | Claude, persona | PC |
 | 5 | decidere dove tenere una seconda copia del disco | persona | |
@@ -43,6 +43,9 @@ Aggiornato il 20/12/2026.
 - `pc/.env`, `pc/.chiave` e `pc/.escludi` esistono solo sul PC e non vanno su GitHub. Account, volti e anteprime stanno nei volumi Docker `cloud-gallery-pc_*`: cancellarli vuol dire rifare l'analisi.
 - Docker Desktop non partiva per un file bloccato: la cartella `%LOCALAPPDATA%\Docker\run` è stata rinominata in `run.bloccata-20261220`. Nulla è stato cancellato.
 - Immich prova a cercare i volti una volta sola: se il servizio non risponde, quelle foto restano senza. Rimediano `scansiona.sh` sulla centrale e `completa` sul PC.
+- Immich legge ogni video **per intero**. Su un hard disk va fatto un file alla volta: con cinque insieme la lettura era scesa da 31 MB/s a meno di 1. Il disco da 1 TB è USB 2, quindi i suoi 450 GB di video richiedono più di 4 ore.
+- Immich salta le cartelle nascoste: sul disco sono 378 miniature di servizio, non foto vere.
+- **Una scheda SD da 64 GB dà errori di lettura su Windows** (20/12 e forse 11/10). Non è il disco da 1 TB, che non ha errori registrati. Da non usare per un Raspberry.
 - Con un disco staccato, la scansione di Immich ne mette tutte le foto nel cestino: usare sempre gli script, che controllano prima.
 
 **Mai provato dal vero**: un Raspberry reale con il disco, l'invio dal telefono, dischi exFAT, la sessione remota a ogni accensione.
@@ -58,4 +61,5 @@ Aggiornato il 20/12/2026.
 - **Disco da 1 TB esaminato** sul PC: file system integro, circa 8.800 immagini e 1.170 video, 404 GB liberi.
 - **Analisi su PC creata e provata** (`pc/analizza.ps1`, `scripts/riprendi.sh`): account, volti, luoghi e anteprime trasferiti su una centrale vuota simulata, e la rilettura non ha rifatto nulla.
 - **Immich temporaneo avviato** sul PC con il disco vero in sola lettura. Macchine di prova rimosse.
+- **Scansione del disco avviata** sul PC, dopo che la persona ha creato l'account. All'inizio era quasi ferma: limitata la lettura a un file alla volta (anche per la centrale, in `centrale/esempio.env`) e messe le foto prima dei video.
 - **Diario e regole** aggiunti alla repo. Verificato sul PC che una sessione nuova li carichi da sola, e sul Pi 3 che possa scrivere su GitHub.

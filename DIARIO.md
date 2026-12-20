@@ -6,7 +6,7 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 Aggiornato il 20/12/2026.
 
-- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`. Immich temporaneo acceso sul PC (`cg_pc_*`, <http://localhost:2284>), disco in sola lettura. **Scansione delle foto in corso** dal 20/12: 8.228 foto, date e luoghi già letti, volti in lavorazione. I video restano alla centrale: 1.135 su 1.170 ancora da leggere. Non staccare il disco e non spegnere il PC.
+- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`. Immich temporaneo acceso sul PC (`cg_pc_*`, <http://localhost:2284>), disco in sola lettura. **Analisi delle foto finita** il 20/12 alle 19:54: 8.228 foto, 273 persone, 1.484 foto sulla mappa, nessun errore rimasto. I video restano alla centrale: 1.134 su 1.170 ancora da leggere. **Risultato non ancora esportato**: esiste solo in Docker sul PC. Non staccare il disco.
 - **pi3**: repo scaricata in `~/cloud-gallery` (può anche scriverci), Tailscale attivo, driver NTFS presenti, nessun calo di tensione (misurato senza disco). Nodo **non ancora installato**: aspetta il disco.
 - **Centrale**: non esiste ancora. Script provati su un Raspberry simulato.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
@@ -15,16 +15,15 @@ Aggiornato il 20/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | seguire la scansione con `pc\analizza.ps1 stato`; a fine lavoro, se ci sono falliti, `completa` | Claude | PC |
-| 2 | guardare la galleria e controllare che foto, luoghi e persone tornino | persona | PC |
-| 3 | dare i nomi ai volti in Esplora > Persone (facoltativo, passa alla centrale) | persona | PC |
-| 4 | `esporta`, poi `ferma`, poi espellere il disco da Windows | Claude, persona | PC |
-| 5 | decidere dove tenere una seconda copia del disco | persona | |
-| 6 | collegare il disco al Pi 3, meglio con un hub USB alimentato, e ricontrollare la tensione | persona, Claude | pi3 |
-| 7 | `disco.sh collega 6E1EF80E1EF7CD59 foto`, poi `installa-nodo.sh pi3` (`docs/1-nodo.md`) | Claude | pi3 |
-| 8 | password di `galleria` e app sul telefono (`docs/4-telefono.md`) | persona | pi3, telefono |
-| 9 | provare `claude-remoto.sh`: con 1 GB di RAM può non reggere | Claude | pi3 |
-| 10 | quando arriva il Pi 5, con un suo disco ext4: centrale e ripresa dell'analisi (`docs/2-centrale.md`, `docs/6-analisi-su-pc.md`) | tutti | pi5 |
+| 1 | guardare la galleria e controllare che foto, luoghi e persone tornino | persona | PC |
+| 2 | dare i nomi ai volti in Esplora > Persone (facoltativo, passa alla centrale) | persona | PC |
+| 3 | `esporta`, poi `ferma`, poi espellere il disco da Windows | Claude, persona | PC |
+| 4 | decidere dove tenere una seconda copia del disco | persona | |
+| 5 | collegare il disco al Pi 3, meglio con un hub USB alimentato, e ricontrollare la tensione | persona, Claude | pi3 |
+| 6 | `disco.sh collega 6E1EF80E1EF7CD59 foto`, poi `installa-nodo.sh pi3` (`docs/1-nodo.md`) | Claude | pi3 |
+| 7 | password di `galleria` e app sul telefono (`docs/4-telefono.md`) | persona | pi3, telefono |
+| 8 | provare `claude-remoto.sh`: con 1 GB di RAM può non reggere | Claude | pi3 |
+| 9 | quando arriva il Pi 5, con un suo disco ext4: centrale e ripresa dell'analisi (`docs/2-centrale.md`, `docs/6-analisi-su-pc.md`) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -63,5 +62,6 @@ Aggiornato il 20/12/2026.
 - **Analisi su PC creata e provata** (`pc/analizza.ps1`, `scripts/riprendi.sh`): account, volti, luoghi e anteprime trasferiti su una centrale vuota simulata, e la rilettura non ha rifatto nulla.
 - **Immich temporaneo avviato** sul PC con il disco vero in sola lettura. Macchine di prova rimosse.
 - **Scansione del disco avviata** sul PC, dopo che la persona ha creato l'account. All'inizio era quasi ferma: limitata la lettura a un file alla volta (anche per la centrale, in `centrale/esempio.env`) e messe le foto prima dei video.
+- **Analisi delle foto completata** sul PC in circa un'ora e mezza. Due foto non riuscite al primo giro, recuperate con `completa`.
 - **Video lasciati alla centrale**: tolti dalla coda sul PC (`analizza.ps1 solo-foto`) e insegnato a `scansiona.sh` a riprendere video, anteprime e volti mancanti, un gruppo alla volta. Provato con un finto Immich, non ancora su una centrale vera.
 - **Diario e regole** aggiunti alla repo. Verificato sul PC che una sessione nuova li carichi da sola, e sul Pi 3 che possa scrivere su GitHub.

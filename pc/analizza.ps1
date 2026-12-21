@@ -8,12 +8,17 @@
 #   analizza.ps1 solo-foto                   lascia i video alla centrale
 #   analizza.ps1 esporta -Dove C:\cartella   salva il risultato
 #   analizza.ps1 ferma                       da fare prima di staccare il disco
+#
+# Per tenerlo come servizio di casa, che riceve le foto del telefono via Wi-Fi: docs/7-pc-in-casa.md
+#   analizza.ps1 casa                        foto del telefono sul disco, Immich aperto alla rete di casa
+#   analizza.ps1 sorveglia                   tiene acceso Immich solo quando c'è il disco (la avvia Windows)
 param(
-    [Parameter(Position = 0)][ValidateSet('avvia', 'account', 'stato', 'completa', 'solo-foto', 'esporta', 'ferma')][string]$Azione = 'stato',
+    [Parameter(Position = 0)][ValidateSet('avvia', 'account', 'stato', 'completa', 'solo-foto', 'esporta', 'ferma', 'casa', 'sorveglia')][string]$Azione = 'stato',
     [string]$Disco,
     [string]$Nome,
     [string]$Escludi = '',
-    [string]$Dove
+    [string]$Dove,
+    [string]$Cartella
 )
 $ErrorActionPreference = 'Stop'
 $qui = $PSScriptRoot
@@ -21,13 +26,20 @@ $repo = Split-Path $qui
 $fileEnv = Join-Path $qui '.env'
 $fileEscludi = Join-Path $qui '.escludi'
 $fileChiave = Join-Path $qui '.chiave'
+$fileFermo = Join-Path $qui '.fermo'
+$cartelleCasa = 'upload', 'library', 'profile', 'backups'
 $url = 'http://127.0.0.1:2284/api'
 $senzaBom = New-Object System.Text.UTF8Encoding $false
 
-function Esci($testo) { Write-Host "ERRORE: $testo" -ForegroundColor Red; exit 1 }
+function Esci($testo) {
+    if ($script:sorvegliando) { throw $testo }
+    Write-Host "ERRORE: $testo" -ForegroundColor Red; exit 1
+}
 
 function Compose {
-    & docker compose --project-directory $qui -f (Join-Path $repo 'centrale\docker-compose.yml') -f (Join-Path $qui 'docker-compose.pc.yml') @args
+    $file = '-f', (Join-Path $repo 'centrale\docker-compose.yml'), '-f', (Join-Path $qui 'docker-compose.pc.yml')
+    if ((Test-Path $fileEnv) -and (Valore 'CASA')) { $file += '-f', (Join-Path $qui 'casa.yml') }
+    & docker compose --project-directory $qui @file @args
     if ($LASTEXITCODE -ne 0) { Esci "Docker ha risposto con un errore (codice $LASTEXITCODE)" }
 }
 
@@ -115,6 +127,8 @@ function Avvia {
         [IO.File]::WriteAllText($fileEscludi, (($Escludi -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join "`n"), $senzaBom)
     }
     Controlla-Disco (Valore 'DISCO')
+    if ((Valore 'CASA') -and -not (Casa-Pronta (Valore 'CASA'))) { Esci "in $(Valore 'CASA') mancano i file .immich: è il disco giusto?" }
+    Remove-Item $fileFermo -ErrorAction SilentlyContinue
     Compose up -d --quiet-pull
     Write-Host 'Attendo che Immich risponda'
     $fine = (Get-Date).AddMinutes(5)
@@ -132,6 +146,91 @@ function Avvia {
     }
     Write-Host 'Immich è pronto su http://localhost:2284'
     if (-not (Test-Path $fileChiave)) { Write-Host 'Adesso: analizza.ps1 account' }
+}
+
+function Casa-Pronta($casa) {
+    # il file .immich in ogni cartella dice che è il disco giusto ed è collegato
+    foreach ($c in $cartelleCasa) { if (-not (Test-Path (Join-Path $casa "$c\.immich"))) { return $false } }
+    $true
+}
+
+function Indirizzi {
+    Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.PrefixOrigin -in 'Dhcp', 'Manual' -and $_.InterfaceAlias -notmatch 'vEthernet|Loopback' } |
+        ForEach-Object { "  http://$($_.IPAddress):2284   ($($_.InterfaceAlias))" }
+}
+
+function Casa {
+    $disco = Valore 'DISCO'
+    Controlla-Disco $disco
+    if (-not $Cartella) { $Cartella = Join-Path $disco 'immich' }
+    $Cartella = $Cartella.TrimEnd('\')
+    & docker info --format '{{.ServerVersion}}' *> $null
+    if ($LASTEXITCODE -ne 0) { Esci 'Docker Desktop non è acceso: pc\sblocca-docker.ps1' }
+    foreach ($c in $cartelleCasa) { $null = New-Item -ItemType Directory -Force (Join-Path $Cartella $c) }
+    if (-not (Casa-Pronta $Cartella)) {
+        # La prima volta porta sul disco ciò che Immich ha già in quelle cartelle: i file .immich e le copie del database.
+        & docker stop cg_pc_server *> $null
+        $immagine = "ghcr.io/immich-app/immich-server:$(Valore 'IMMICH_VERSION')"
+        & docker run --rm -v 'cloud-gallery-pc_dati:/da:ro' -v "${Cartella}:/a" --entrypoint sh $immagine -c 'for c in upload library profile backups; do cp -r /da/$c/. /a/$c/ || exit 1; done'
+        if ($LASTEXITCODE -ne 0 -or -not (Casa-Pronta $Cartella)) { Esci "copia in $Cartella non riuscita" }
+    }
+    $via = 'CASA', 'IMMICH_CONFIG_STORAGE_TEMPLATE_ENABLED', 'IMMICH_CONFIG_STORAGE_TEMPLATE_TEMPLATE', 'IMMICH_CONFIG_NEW_VERSION_CHECK_ENABLED'
+    $righe = @([IO.File]::ReadAllLines($fileEnv) | Where-Object { $r = $_; $_ -notlike '# Servizio di casa*' -and -not ($via | Where-Object { $r -like "$_=*" }) })
+    $righe += @(
+        '# Servizio di casa: le foto del telefono vanno sul disco. Funziona anche senza internet.'
+        "CASA=$Cartella"
+        'IMMICH_CONFIG_NEW_VERSION_CHECK_ENABLED=false'
+    )
+    [IO.File]::WriteAllText($fileEnv, ($righe -join "`n") + "`n", $senzaBom)
+    Avvia
+    Write-Host "Le foto del telefono andranno in $Cartella\library. Nell'app Immich usa uno di questi indirizzi:"
+    Indirizzi | Out-Host
+    Write-Host 'Per farlo ripartire da solo a ogni accensione: pc\casa-admin.ps1, una volta, come amministratore.'
+}
+
+function Sorveglia {
+    # Gira di nascosto da quando si entra in Windows (operazione pianificata "Cloud Gallery").
+    # Senza il disco Immich resta fermo: le foto non devono finire altrove. Scrive solo i cambiamenti.
+    $script:sorvegliando = $true
+    # i messaggi di Docker non sono errori: conta solo il codice di uscita
+    $ErrorActionPreference = 'Continue'
+    $registro = Join-Path $qui 'sorveglia.log'
+    $casa = Valore 'CASA'
+    if (-not $casa) { Write-Host 'prima serve: analizza.ps1 casa'; exit 1 }
+    $script:ultimo = ''
+    $senzaDocker = 0; $tentativi = 0
+    function Scrivi($t) {
+        if ($t -ne $script:ultimo) { [IO.File]::AppendAllText($registro, "$(Get-Date -Format 'dd/MM HH:mm') $t`n", $senzaBom); $script:ultimo = $t }
+    }
+    while ($true) {
+        try {
+            & docker info --format x *> $null
+            if ($LASTEXITCODE -ne 0) {
+                $senzaDocker++
+                if ($senzaDocker % 5 -eq 0) { Scrivi 'Docker non risponde: provo a riaccenderlo'; & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $qui 'sblocca-docker.ps1') *> $null }
+                else { Scrivi 'aspetto Docker Desktop' }
+            }
+            elseif (Test-Path $fileFermo) { Scrivi 'fermato a mano con "ferma": riparte con "avvia"' }
+            else {
+                $senzaDocker = 0
+                $acceso = (& docker inspect -f '{{.State.Running}}' cg_pc_server 2>$null) -eq 'true'
+                if ($acceso) { & docker exec cg_pc_server test -f /data/upload/.immich *> $null; $vede = $LASTEXITCODE -eq 0 }
+                if (Casa-Pronta $casa) {
+                    if ($acceso -and $vede) { Scrivi 'Immich acceso, disco collegato'; $tentativi = 0 }
+                    elseif ($tentativi -ge 3) {
+                        # Docker non vede un disco collegato dopo l'avvio: va riacceso
+                        Scrivi 'Docker non vede il disco: lo riavvio'; & docker desktop restart --timeout 300 *> $null; $tentativi = 0
+                    }
+                    else { Scrivi 'disco collegato: avvio Immich'; $tentativi++; Compose up -d --quiet-pull *> $null }
+                }
+                elseif ($acceso) { Scrivi 'disco staccato: fermo Immich'; Compose stop immich-server *> $null }
+                else { Scrivi 'aspetto il disco' }
+            }
+        }
+        catch { Scrivi "errore: $_" }
+        Start-Sleep -Seconds $(if ($env:CG_ATTESA) { [int]$env:CG_ATTESA } else { 60 })
+    }
 }
 
 function Solo-Foto {
@@ -198,6 +297,7 @@ function Stato {
     if (($code | Measure-Object Restano -Sum).Sum -gt 0) { Write-Host 'Analisi in corso.' }
     elseif (($code | Measure-Object Falliti -Sum).Sum -gt 0) { Write-Host 'Analisi finita, ma alcuni file non sono riusciti. Ritenta: analizza.ps1 completa' }
     else { Write-Host 'Analisi finita.' }
+    if (Valore 'CASA') { Write-Host 'Indirizzi per il telefono:'; Indirizzi | Out-Host }
 }
 
 function Completa {
@@ -249,5 +349,7 @@ switch ($Azione) {
     'completa' { Completa }
     'solo-foto' { Solo-Foto }
     'esporta' { Esporta }
-    'ferma' { Compose stop; Write-Host 'Fermato: ora si può espellere il disco. Il risultato resta su questo PC.' }
+    'casa' { Casa }
+    'sorveglia' { Sorveglia }
+    'ferma' { Compose stop; [IO.File]::WriteAllText($fileFermo, '', $senzaBom); Write-Host 'Fermato: ora si può espellere il disco. Il risultato resta su questo PC.' }
 }

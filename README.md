@@ -25,6 +25,7 @@ Senza Claude: lancia `scripts/controlla.sh` e segui la guida del ruolo consiglia
 4. [Configurare il telefono e liberare spazio](docs/4-telefono.md)
 5. [Copie di sicurezza e ripristino](docs/5-backup-ripristino.md)
 6. [Analizzare un disco su un PC](docs/6-analisi-su-pc.md)
+7. [Il PC come galleria di casa](docs/7-pc-in-casa.md)
 
 Macchine e dischi in uso: [MACCHINE.md](MACCHINE.md)
 

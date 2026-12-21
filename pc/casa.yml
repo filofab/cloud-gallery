@@ -1,0 +1,18 @@
+# Immich del PC come servizio di casa: riceve le foto del telefono dalla rete Wi-Fi.
+# Si aggiunge a docker-compose.pc.yml quando pc/.env contiene CASA=...: lo fa analizza.ps1 casa.
+#
+# Le foto caricate, le immagini dei profili e le copie del database vanno sul disco (CASA, per esempio
+# D:\immich). Anteprime e database restano sul PC, più veloce.
+# Se il disco manca, in quelle cartelle non c'è il file .immich e Immich si rifiuta di partire:
+# così niente finisce in una cartella vuota al posto del disco.
+
+services:
+  immich-server:
+    volumes:
+      - { type: bind, source: '${CASA}\upload', target: /data/upload, bind: { create_host_path: false } }
+      - { type: bind, source: '${CASA}\library', target: /data/library, bind: { create_host_path: false } }
+      - { type: bind, source: '${CASA}\profile', target: /data/profile, bind: { create_host_path: false } }
+      - { type: bind, source: '${CASA}\backups', target: /data/backups, bind: { create_host_path: false } }
+    ports: !override
+      # da tutta la rete di casa; sulle reti pubbliche lo blocca il firewall (pc/casa-admin.ps1)
+      - '2284:2283'

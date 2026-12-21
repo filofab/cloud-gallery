@@ -26,3 +26,5 @@ CLAUDE.local.md
 # Analisi su PC
 pc/.chiave
 pc/.escludi
+pc/.fermo
+pc/sorveglia.log

@@ -4,23 +4,25 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 ## Adesso
 
-Aggiornato il 20/12/2026.
+Aggiornato il 21/12/2026.
 
-- **Disco da 1 TB** (WD Elements, NTFS): collegato al Pi 3 come disco `foto`, così com'è, 405 GB liberi. Nessun file già presente è stato toccato.
-- **Risultato dell'analisi**: sul PC in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018` (3,2 GB). Contiene 8.228 foto, 273 persone di cui 6 con un nome, 1.484 foto sulla mappa. Serve per la futura centrale: **non cancellarla**. I video sono da leggere lì, 1.134 su 1.170.
-- **pi3**: nodo installato e pronto a ricevere via SFTP (cartella `telefono` scrivibile, password di `galleria` impostata), ma **per scelta il telefono non invia nulla** fino all'arrivo del Pi 5. Disco senza hub alimentato.
-- **Centrale**: non esiste ancora. Script provati su un Raspberry simulato.
+- **Disco da 1 TB** (WD Elements, NTFS): staccato dal Pi 3 e **di nuovo collegato al PC** come `D:`. Windows lo segna "da controllare", perché è stato staccato dal Pi senza smontarlo. Nessun file è cambiato tranne la cartella vuota `telefono`. **Non scriverci finché `chkdsk D: /scan` non dice che è a posto.**
+- **PC = galleria di casa** (`docs/7-pc-in-casa.md`): script pronti e provati con una cartella finta. Configurazione già puntata su `D:\immich`, che però non esiste ancora. Immich è fermo e la sorveglianza non è ancora installata.
+- **Risultato dell'analisi**: anche nei volumi Docker del PC, e salvato in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018`. **Non cancellarlo.** Video da leggere: 1.134 su 1.170.
+- **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
 
 ## Prossimi passi
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | decidere dove tenere una seconda copia del disco | persona | |
-| 2 | ricontrollare la tensione durante il primo trasferimento vero | Claude | pi3 |
-| 3 | provare `claude-remoto.sh`: con 1 GB di RAM può non reggere | Claude | pi3 |
-| 4 | quando arriva il Pi 5, con un suo disco ext4: centrale e ripresa dell'analisi (`docs/2-centrale.md`, `docs/6-analisi-su-pc.md`) | tutti | pi5 |
-| 5 | app Immich sul telefono, collegata alla centrale (`docs/4-telefono.md`) | persona, Claude | pi5, telefono |
+| 1 | `chkdsk D: /scan` in PowerShell come amministratore | persona | PC |
+| 2 | `pc\analizza.ps1 casa`: crea `D:\immich` e apre Immich alla rete | Claude | PC |
+| 3 | `pc\casa-admin.ps1` come amministratore: rete privata, firewall, avvio automatico | persona | PC |
+| 4 | app Immich sul telefono con l'indirizzo Wi-Fi del PC, primo backup e controllo che i file arrivino su `D:\immich` | persona, Claude | telefono, PC |
+| 5 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
+| 6 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
+| 7 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -31,7 +33,8 @@ Aggiornato il 20/12/2026.
 - **Sul Pi 3 lo stesso disco fa da `foto`**, così com'è, senza formattare. Le foto nuove vanno in `telefono/`.
 - **Cartelle saltate dall'analisi**: `filo/Dishonored*` e `filo/Nuova cartella (2)`, che contengono giochi.
 - **Doppioni sul disco** (circa 750 gruppi, 25 GB): non si toccano senza una richiesta esplicita.
-- **Tutto passa da Tailscale**, nessuna porta aperta sul router.
+- **Il disco resta sul PC e il PC fa da galleria di casa** (21/12), per scelta della persona. Il telefono salva sulla Wi-Fi di casa, anche senza internet. Il Pi 3 resta senza disco.
+- **Tutto passa da Tailscale o dalla rete di casa**, nessuna porta aperta sul router. Sul PC Immich è chiuso alle reti pubbliche.
 - **Una sessione Claude a ogni accensione** su ogni macchina, di nome `claude-gallery-<macchina>`.
 - **Disco sul Pi 3 senza hub alimentato**: scelta della persona, dopo l'avviso sul rischio di cali di tensione.
 - **Niente PhotoSync e niente invio dal telefono al Pi 3**: la persona userà l'app Immich quando ci sarà la centrale. Immich sul Pi 3 escluso: 904 MB di RAM contro 4 GB minimi, database non su NTFS, e l'analisi del PC si riprende solo su un Immich nuovo. Nessuna app SFTP gratuita per iPhone verificata come capace di mantenere gli originali. Fino ad allora le foto restano sul telefono.
@@ -47,9 +50,18 @@ Aggiornato il 20/12/2026.
 - **Una scheda SD da 64 GB dà errori di lettura su Windows** (20/12 e forse 11/10). Non è il disco da 1 TB, che non ha errori registrati. Da non usare per un Raspberry.
 - Con un disco staccato, la scansione di Immich ne mette tutte le foto nel cestino: usare sempre gli script, che controllano prima.
 
+- **Docker Desktop sul PC** si blocca se resta un file di collegamento rovinato in `%LOCALAPPDATA%\Docker\run`: `pc\sblocca-docker.ps1` lo sistema, e la sorveglianza lo usa da sola. Avviato dall'app Claude, Docker vede una copia separata di quella cartella: va acceso dal terminale vero.
+- Sul PC WSL è in modalità `mirrored`: la porta di Immich si apre con una regola del firewall di Hyper-V, quella normale non basta.
+- **Sul PC il modello di cartelle di Immich era già impostato** su anno/mese/giorno: va lasciato così.
+
 **Mai provato dal vero**: l'invio dal telefono, dischi exFAT, la sessione remota a ogni accensione.
 
 ## Attività svolte
+
+### 21/12/2026
+
+- **Disco riportato sul PC** dalla persona. Windows lo segna da controllare, perché è stato staccato dal Pi 3 senza smontarlo. Il disco fisico risulta sano, e dal 20/12 non è cambiato nessun file.
+- **PC come galleria di casa**: aggiunti `analizza.ps1 casa` e `sorveglia`, `pc/casa.yml`, `pc/casa-admin.ps1`, `pc/sblocca-docker.ps1` e `docs/7-pc-in-casa.md`. Provati con una cartella finta al posto del disco. Senza i file `.immich` Immich si rifiuta di partire. Togliendo e rimettendo il "disco", la sorveglianza ferma e riaccende Immich. Da casa non è ancora raggiungibile: serve la regola del firewall di `casa-admin.ps1`, che non è stata provata. Nessun telefono ancora collegato.
 
 ### 20/12/2026
 

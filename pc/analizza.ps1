@@ -87,9 +87,14 @@ function Controlla-Disco($d) {
     if (-not (Test-Path $d) -or -not (Get-ChildItem $d -Force | Select-Object -First 1)) { Esci "$d non è collegato o è vuoto" }
 }
 
+function Docker-Acceso {
+    # docker info può uscire con 0 anche quando il motore risponde con un errore: conta solo la versione del server.
+    $v = & { $ErrorActionPreference = 'Continue'; & docker version --format '{{.Server.Version}}' 2>$null }
+    return ($LASTEXITCODE -eq 0 -and "$v".Trim() -ne '')
+}
+
 function Avvia {
-    & docker info --format '{{.ServerVersion}}' *> $null
-    if ($LASTEXITCODE -ne 0) { Esci 'Docker Desktop non è acceso: aprilo e riprova' }
+    if (-not (Docker-Acceso)) { Esci 'Docker Desktop non è acceso: aprilo e riprova' }
     if (Test-Path $fileEnv) {
         if (($Disco -and $Disco -ne (Valore 'DISCO')) -or ($Nome -and $Nome -ne (Valore 'NOME'))) {
             Esci "è già preparata l'analisi di $(Valore 'DISCO') con nome $(Valore 'NOME')"
@@ -165,8 +170,7 @@ function Casa {
     Controlla-Disco $disco
     if (-not $Cartella) { $Cartella = Join-Path $disco 'immich' }
     $Cartella = $Cartella.TrimEnd('\')
-    & docker info --format '{{.ServerVersion}}' *> $null
-    if ($LASTEXITCODE -ne 0) { Esci 'Docker Desktop non è acceso: pc\sblocca-docker.ps1' }
+    if (-not (Docker-Acceso)) { Esci 'Docker Desktop non è acceso: pc\sblocca-docker.ps1' }
     foreach ($c in $cartelleCasa) { $null = New-Item -ItemType Directory -Force (Join-Path $Cartella $c) }
     if (-not (Casa-Pronta $Cartella)) {
         # La prima volta porta sul disco ciò che Immich ha già in quelle cartelle: i file .immich e le copie del database.
@@ -205,8 +209,7 @@ function Sorveglia {
     }
     while ($true) {
         try {
-            & docker info --format x *> $null
-            if ($LASTEXITCODE -ne 0) {
+            if (-not (Docker-Acceso)) {
                 $senzaDocker++
                 if ($senzaDocker % 5 -eq 0) { Scrivi 'Docker non risponde: provo a riaccenderlo'; & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $qui 'sblocca-docker.ps1') *> $null }
                 else { Scrivi 'aspetto Docker Desktop' }

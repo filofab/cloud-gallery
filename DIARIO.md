@@ -7,7 +7,7 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 Aggiornato il 22/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): staccato dal Pi 3 e **di nuovo collegato al PC** come `D:`. Riparato il 22/12 con `chkdsk D: /spotfix`: ora `chkdsk D: /scan` non trova problemi e Windows lo segna sano. 404 GB liberi.
-- **PC = galleria di casa** (`docs/7-pc-in-casa.md`): **Immich acceso** dal 22/12, con le foto nuove in `D:\immich`. **Il backup del telefono funziona**: alle 8:32 del 22/12 erano arrivati 1.311 file (731 foto, 580 video), e il telefono stava ancora mandando il secondo gruppo. Wi-Fi privata, firewall aperto solo alle reti private, sorveglianza attiva.
+- **PC = galleria di casa** (`docs/7-pc-in-casa.md`): **Immich acceso** dal 22/12, con le foto nuove in `D:\immich`. **Il backup del telefono funziona**: alle 8:48 del 22/12 erano arrivati 1.442 file (848 foto, 594 video), e il telefono stava ancora mandando, sempre più piano. Wi-Fi privata, firewall aperto solo alle reti private, sorveglianza attiva.
 - **Launcher sull'HD** (`docs/8-launcher.md`, `launcher/`): scritto e provato su un "PC nuovo" simulato. **Il passaggio di questo PC non è ancora fatto**: ferma Immich per un paio di minuti, quindi si fa quando il telefono ha finito il backup. Fino ad allora la galleria resta quella di `analizza.ps1`.
 - **Risultato dell'analisi**: anche nei volumi Docker del PC, e salvato in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018`. **Non cancellarlo.** Video da leggere: 1.134 su 1.170.
 - **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
@@ -75,6 +75,7 @@ Aggiornato il 22/12/2026.
 - **Problemi trovati dalle prove e corretti**: copia del database fatta mentre il telefono mandava foto, con conti diversi dalla copia (ora copia e conti vengono dalla stessa fotografia del database); Immich che su un PC nuovo non partiva per i file `.immich` mancanti nelle sue cartelle sul PC; un avvio fallito ritentato ogni minuto (ora sempre più di rado); Immich riacceso dopo uno stacco con espulsione rifiutata.
 - **Link dell'app nei QR** controllati con la guida ufficiale di Immich: App Store e Google Play corrispondono. La pagina di Google Play non si è lasciata leggere direttamente.
 - `pc\analizza.ps1` ora si fa da parte quando il launcher gestisce il PC.
+- **Passaggio riletto prima di farlo, due correzioni**: le anteprime ora si salvano sull'HD anche con Immich acceso, senza lasciare file a metà (provato in un volume Docker a parte, quattro casi). Se il passaggio non riesce, `analizza.ps1` torna a gestire il PC anche dopo un riavvio. La protezione di `analizza.ps1` è stata provata da sola, senza toccare la galleria.
 - **Non provati**: espulsione vera dell'HD e ricollegamento, `galleria.local` dal telefono, avvio automatico dopo un riavvio. Si provano dopo il passaggio.
 
 ### 21/12/2026

@@ -7,8 +7,8 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 Aggiornato il 22/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, sano, 391 GB liberi.
-- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): il passaggio è stato fatto il 22/12 alle 22:54. `Avvia Galleria.exe` è sull'HD, l'avvio automatico su questo PC è attivo, e la vecchia sorveglianza si è fermata da sola. La persona ha confermato la rete di casa e tolto la vecchia attività: la porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284`, `http://192.168.8.244:2284`, con Tailscale `http://100.116.163.31:2284`.
-- **Backup del telefono**: finito alle 9:03 del 22/12, 1.456 file (858 foto, 598 video). Le foto stanno in `D:\immich`.
+- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): il passaggio è stato fatto il 22/12 alle 22:54. `Avvia Galleria.exe` è sull'HD, l'avvio automatico su questo PC è attivo, e la vecchia sorveglianza si è fermata da sola. La persona ha confermato la rete di casa e tolto la vecchia attività: la porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284`, `http://192.168.8.244:2284`, con Tailscale `http://100.116.163.31:2284`. **Dalle 23:15 del 22/12 è salvata sull'HD e spenta, insieme a Docker, per provare lo stacco**: riparte da sola quando l'HD viene ricollegato, oppure con "Accendi".
+- **Backup del telefono**: 1.470 file (866 foto, 604 video) fino alle 23:13 del 22/12. Dopo il passaggio è ripreso da solo. Le foto stanno in `D:\immich`.
 - **Sull'HD, in `_cloud-gallery\`**: copia del database (riletta e controllata) e tutte le anteprime (3,7 GB, confrontate con le originali).
 - **Risultato dell'analisi**: anche nei volumi Docker del PC, e salvato in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018`. **Non cancellarlo.** Video da leggere: 1.134 su 1.170.
 - **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
@@ -18,8 +18,8 @@ Aggiornato il 22/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | aprire `http://galleria.local:2284` dal browser del telefono, sulla Wi-Fi di casa | persona | telefono |
-| 2 | "Stacca in sicurezza", staccare e ricollegare l'HD, poi un riavvio del PC: Immich deve ripartire da solo | persona, Claude | PC |
+| 1 | staccare l'HD con `pc\stacca-hd.ps1`, ricollegarlo dopo due minuti; un'altra volta, un riavvio del PC. In tutti e due i casi Immich deve ripartire da solo | persona, Claude | PC |
+| 2 | correggere il launcher: dire chi usa l'HD, staccarlo anche quando lo tiene aperto solo Windows (come `pc\stacca-hd.ps1`), accorgersi di un HD staccato e ricollegato in meno di un minuto, pulsanti che a volte perdono il clic, testo che esce dal riquadro | Claude | PC |
 | 3 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
 | 4 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
 | 5 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
@@ -57,6 +57,7 @@ Aggiornato il 22/12/2026.
 - **Dal PC stesso** l'indirizzo Wi-Fi e quello Tailscale di Immich non rispondono mai (WSL `mirrored`): dal PC si usa `localhost`, la prova va fatta dal telefono.
 - Dopo il riavvio Docker Desktop può non partire da solo: il launcher lo accende quando c'è l'HD.
 - **Se l'HD si collega con Docker già acceso, Docker non lo vede** ("bind source path does not exist"). Va riavviato Docker Desktop: il launcher se ne accorge e lo fa da solo, un paio di minuti.
+- **Su questo PC Windows non lascia espellere l'HD nemmeno con Immich e Docker spenti**: "System" tiene aperto un file, e aspettare non basta. Sospetto non confermato: il driver `EUDCPDC` di EaseUS, che si aggancia a ogni disco. **Non cancellare quel file a mano**: Windows potrebbe non ripartire. Per staccare: `pc\stacca-hd.ps1`, oppure PC spento del tutto con `shutdown /s /t 0`. Il normale "Arresta il sistema" non basta, perché l'avvio rapido è attivo.
 - Nel firewall di Windows ci sono due regole di nome `avvia-galleria.exe`, nate dalle prove con `launcher\dist`: solo reti private, non servono e si possono togliere (Windows chiede il permesso).
 - **Il 22/12 il PC si è spento di colpo** dopo le 9:03, senza arresto regolare (batteria, corrente o blocco: da capire). Il database si è recuperato da solo e i 792 file arrivati nell'ultima ora erano integri.
 - **Sul PC il modello di cartelle di Immich era già impostato** su anno/mese/giorno: va lasciato così.
@@ -85,7 +86,10 @@ Aggiornato il 22/12/2026.
 - **Passaggio al launcher riuscito** in meno di 6 minuti, con Immich spento meno di uno: conti identici prima e dopo (9.086 foto, 1.768 video, 343 persone di cui 6 con nome, 13 album). Launcher copiato sull'HD e aperto da lì. Avvio automatico attivo e scritto nel registro vero di Windows.
 - **Anteprima con i dati veri**: 537 GB in 24.353 file, dal 2001 a oggi, elenco letto in 13 secondi. Zoom da anni a mesi a giorni provato.
 - **Rete di casa e vecchia attività confermate dalla persona** nella pagina, con il permesso di Windows. Controllato: attività tolta, Wi-Fi privata, porta 2284 aperta solo sulle reti private e bloccata sulle pubbliche, sia nel firewall di Windows sia in quello di WSL. `galleria.local` risponde sulla rete con l'indirizzo giusto.
-- **Non provati**: `galleria.local` dal telefono, espulsione vera dell'HD e ricollegamento, avvio automatico dopo un riavvio.
+- **Telefono provato dalla persona**: `galleria.local` si apre. Il backup è ripreso da solo dopo il passaggio: 14 file nuovi tra le 23:12 e le 23:13.
+- **Primo stacco vero dell'HD non riuscito**: galleria salvata e riletta (9.094 foto, 1.774 video), ma Windows ha rifiutato più volte di espellere il disco. All'inizio lo tenevano aperto Docker e Windows, poi, spento Docker, solo Windows. Il messaggio del launcher ("richiesta non valida") nascondeva il motivo vero.
+- **Creato `pc/stacca-hd.ps1`**: dice chi usa l'HD e, se è solo Windows, scrive i dati rimasti in memoria, chiude il volume come fa `chkdsk` e lo fa espellere. Provati i controlli, i rifiuti e il riconoscimento di chi lo usa. **La chiusura vera non è provata**: chiede il permesso di Windows alla persona.
+- **Non provati**: espulsione vera dell'HD e ricollegamento, avvio automatico dopo un riavvio.
 
 ### 21/12/2026
 

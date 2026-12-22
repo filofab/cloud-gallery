@@ -6,9 +6,10 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 Aggiornato il 22/12/2026.
 
-- **Disco da 1 TB** (WD Elements, NTFS): staccato dal Pi 3 e **di nuovo collegato al PC** come `D:`. Riparato il 22/12 con `chkdsk D: /spotfix`: ora `chkdsk D: /scan` non trova problemi e Windows lo segna sano. 404 GB liberi.
-- **PC = galleria di casa** (`docs/7-pc-in-casa.md`): **Immich acceso** dal 22/12, con le foto nuove in `D:\immich`. **Il backup del telefono funziona**: alle 8:48 del 22/12 erano arrivati 1.442 file (848 foto, 594 video), e il telefono stava ancora mandando, sempre più piano. Wi-Fi privata, firewall aperto solo alle reti private, sorveglianza attiva.
-- **Launcher sull'HD** (`docs/8-launcher.md`, `launcher/`): scritto e provato su un "PC nuovo" simulato. **Il passaggio di questo PC non è ancora fatto**: ferma Immich per un paio di minuti, quindi si fa quando il telefono ha finito il backup, **con la persona presente** (in pausa dalle 8:50 del 22/12). Fino ad allora la galleria resta quella di `analizza.ps1`, con la vecchia sorveglianza attiva: dopo un riavvio riparte tutto come prima.
+- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, sano, 391 GB liberi.
+- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): il passaggio è stato fatto il 22/12 alle 22:54. `Avvia Galleria.exe` è sull'HD, l'avvio automatico su questo PC è attivo, e la vecchia sorveglianza si è fermata da sola. **Restano due conferme della persona nella pagina** (Windows chiede il permesso): la rete di casa e togliere la vecchia attività. Intanto il telefono raggiunge Immich come prima.
+- **Backup del telefono**: finito alle 9:03 del 22/12, 1.456 file (858 foto, 598 video). Le foto stanno in `D:\immich`.
+- **Sull'HD, in `_cloud-gallery\`**: copia del database (riletta e controllata) e tutte le anteprime (3,7 GB, confrontate con le originali).
 - **Risultato dell'analisi**: anche nei volumi Docker del PC, e salvato in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018`. **Non cancellarlo.** Video da leggere: 1.134 su 1.170.
 - **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
@@ -17,8 +18,8 @@ Aggiornato il 22/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | passaggio di questo PC al launcher, quando il telefono ha finito il backup e la persona è presente: `launcher\dist\passaggio.ps1` dal terminale vero (scrive l'esito in `passaggio.txt`); poi copiare il launcher sull'HD e aprirlo da lì | Claude, persona | PC |
-| 2 | dopo il passaggio, nella pagina del launcher: confermare la rete di casa e togliere la vecchia sorveglianza (Windows chiede il permesso), provare "Stacca in sicurezza" e ricollegare l'HD, provare `galleria.local` dal telefono | persona | PC |
+| 1 | nella pagina del launcher: "Rete di casa" (scegliere la Wi-Fi) e "Diagnosi", "Togli la vecchia sorveglianza". Windows chiede il permesso | persona | PC |
+| 2 | provare `galleria.local` dal telefono, poi "Stacca in sicurezza" e ricollegare l'HD, poi un riavvio del PC | persona, Claude | PC |
 | 3 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
 | 4 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
 | 5 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
@@ -42,7 +43,7 @@ Aggiornato il 22/12/2026.
 ## Da sapere
 
 - **Sul PC c'è un altro Immich della persona**, in `%USERPROFILE%\immich` (contenitore `immich_postgres`, volume `immich_model-cache`): non toccarlo.
-- `pc/.env`, `pc/.chiave` e `pc/.escludi` esistono solo sul PC e non vanno su GitHub. Account, volti e anteprime stanno nei volumi Docker `cloud-gallery-pc_*` e nella cartella esportata. Per riaprire la galleria sul PC servono Docker Desktop acceso, il disco collegato e `analizza.ps1 avvia`; dopo altre modifiche, ad esempio nuovi nomi, va rifatto `esporta`.
+- `pc/.env`, `pc/.chiave` e `pc/.escludi` esistono solo sul PC e non vanno su GitHub. Account, volti e anteprime stanno nei volumi Docker `cloud-gallery-pc_*` e nella cartella esportata. Dal 22/12 la galleria del PC la accende il launcher: `analizza.ps1` serve ancora solo per `stato` ed `esporta`, che va rifatto dopo altre modifiche, ad esempio nuovi nomi.
 - Docker Desktop non partiva per un file bloccato: la cartella `%LOCALAPPDATA%\Docker\run` è stata rinominata in `run.bloccata-20261220`. Nulla è stato cancellato.
 - Immich prova a cercare i volti una volta sola: se il servizio non risponde, quelle foto restano senza. Rimediano `scansiona.sh` sulla centrale e `completa` sul PC.
 - Immich legge ogni video **per intero**. Su un hard disk va fatto un file alla volta: con cinque insieme la lettura era scesa da 31 MB/s a meno di 1. Il disco da 1 TB è USB 2, quindi i suoi 450 GB di video richiedono più di 4 ore. Anche leggere un video mentre si elaborano le foto rallenta molto entrambi.
@@ -54,7 +55,9 @@ Aggiornato il 22/12/2026.
 - Sul PC WSL è in modalità `mirrored`: la porta di Immich si apre con una regola del firewall di Hyper-V, quella normale non basta.
 - **`chkdsk /spotfix` stacca il disco a forza**: Docker Desktop e WSL restano bloccati (`mkdir /run/desktop/mnt/host/d: file exists`, poi neanche `wsl -l -v` risponde). Serve riavviare il PC.
 - **Dal PC stesso** l'indirizzo Wi-Fi e quello Tailscale di Immich non rispondono mai (WSL `mirrored`): dal PC si usa `localhost`, la prova va fatta dal telefono.
-- Dopo il riavvio Docker Desktop può non partire da solo: la sorveglianza lo riaccende dopo 5 minuti.
+- Dopo il riavvio Docker Desktop può non partire da solo: il launcher lo accende quando c'è l'HD.
+- **Se l'HD si collega con Docker già acceso, Docker non lo vede** ("bind source path does not exist"). Va riavviato Docker Desktop: il launcher se ne accorge e lo fa da solo, un paio di minuti.
+- **Il 22/12 il PC si è spento di colpo** dopo le 9:03, senza arresto regolare (batteria, corrente o blocco: da capire). Il database si è recuperato da solo e i 792 file arrivati nell'ultima ora erano integri.
 - **Sul PC il modello di cartelle di Immich era già impostato** su anno/mese/giorno: va lasciato così.
 
 **Mai provato dal vero**: dischi exFAT, la sessione remota a ogni accensione.
@@ -76,7 +79,11 @@ Aggiornato il 22/12/2026.
 - **Link dell'app nei QR** controllati con la guida ufficiale di Immich: App Store e Google Play corrispondono. La pagina di Google Play non si è lasciata leggere direttamente.
 - `pc\analizza.ps1` ora si fa da parte quando il launcher gestisce il PC.
 - **Passaggio riletto prima di farlo, due correzioni**: le anteprime ora si salvano sull'HD anche con Immich acceso, senza lasciare file a metà (provato in un volume Docker a parte, quattro casi). Se il passaggio non riesce, `analizza.ps1` torna a gestire il PC anche dopo un riavvio. La protezione di `analizza.ps1` è stata provata da sola, senza toccare la galleria.
-- **Non provati**: espulsione vera dell'HD e ricollegamento, `galleria.local` dal telefono, avvio automatico dopo un riavvio. Si provano dopo il passaggio.
+- **Spegnimento improvviso del PC** dopo le 9:03, riacceso alle 21:27 e HD collegato alle 22:42. Il database si è recuperato da solo. I 792 file arrivati dal telefono dalle 8:00 allo spegnimento sono integri: impronta uguale a quella registrata da Immich. Docker, partito prima dell'HD, non lo vedeva: la vecchia sorveglianza l'ha riavviato, e Immich era di nuovo acceso 5 minuti e mezzo dopo.
+- **Difetti del launcher trovati così e corretti**: perdeva il testo degli errori di Docker, quindi nessuna correzione automatica poteva scattare; non riconosceva Docker che non vede l'HD; in quel caso le anteprime sarebbero finite in una cartella finta, sembrando salvate sull'HD. Ora prima di accendere Immich controlla che Docker legga l'HD. Prove automatiche con gli errori veri.
+- **Passaggio al launcher riuscito** in meno di 6 minuti, con Immich spento meno di uno: conti identici prima e dopo (9.086 foto, 1.768 video, 343 persone di cui 6 con nome, 13 album). Launcher copiato sull'HD e aperto da lì. Avvio automatico attivo e scritto nel registro vero di Windows.
+- **Anteprima con i dati veri**: 537 GB in 24.353 file, dal 2001 a oggi, elenco letto in 13 secondi. Zoom da anni a mesi a giorni provato.
+- **Non provati**: conferma della rete e rimozione della vecchia attività dal launcher (chiedono il permesso di Windows), espulsione vera dell'HD e ricollegamento, `galleria.local` dal telefono, avvio automatico dopo un riavvio.
 
 ### 21/12/2026
 

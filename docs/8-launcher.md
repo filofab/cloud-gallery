@@ -57,7 +57,7 @@ La copia del database si fa da sola quando il telefono ha finito di mandare foto
 ## Problemi che riconosce da solo
 
 - Docker Desktop bloccato da un file di collegamento rovinato: lo sistema e lo riaccende.
-- Docker che non vede più l'HD (dopo `chkdsk` o uno stacco brusco): riavvia Docker Desktop e riprova. Si ferma un momento anche l'altro Immich del PC, se c'è.
+- Docker che non vede l'HD, perché collegato dopo l'accensione, dopo `chkdsk` o uno stacco brusco: prima di accendere Immich lo controlla, riavvia Docker Desktop e riprova. Si ferma un momento anche l'altro Immich del PC, se c'è.
 - Servizio dei volti che non parte sulla scheda NVIDIA: si può passare al processore.
 - HD da controllare, porta occupata, Immich che non risponde (con le ultime righe del suo registro).
 
@@ -83,7 +83,7 @@ Il programma va avviato dal terminale vero, non dall'app di Claude: l'app vede u
 
 ## Stato
 
-Fase 1 (Windows, questo PC) provata il 22/12/2026: controlli, pagina, ripristino su un "PC nuovo" simulato, avvio, stacco, anteprima e QR. Il diario dice cosa manca.
+Fase 1 (Windows, questo PC): provata su un "PC nuovo" simulato, poi passaggio vero il 22/12/2026 con conti identici. Il diario dice cosa manca.
 
 Da fare:
 - **Fase 2**: un PC Windows nuovo, con Docker installato dall'HD senza internet.

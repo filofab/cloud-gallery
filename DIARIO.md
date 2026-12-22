@@ -7,7 +7,7 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 Aggiornato il 22/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, sano, 391 GB liberi.
-- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): il passaggio è stato fatto il 22/12 alle 22:54. `Avvia Galleria.exe` è sull'HD, l'avvio automatico su questo PC è attivo, e la vecchia sorveglianza si è fermata da sola. **Restano due conferme della persona nella pagina** (Windows chiede il permesso): la rete di casa e togliere la vecchia attività. Intanto il telefono raggiunge Immich come prima.
+- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): il passaggio è stato fatto il 22/12 alle 22:54. `Avvia Galleria.exe` è sull'HD, l'avvio automatico su questo PC è attivo, e la vecchia sorveglianza si è fermata da sola. La persona ha confermato la rete di casa e tolto la vecchia attività: la porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284`, `http://192.168.8.244:2284`, con Tailscale `http://100.116.163.31:2284`.
 - **Backup del telefono**: finito alle 9:03 del 22/12, 1.456 file (858 foto, 598 video). Le foto stanno in `D:\immich`.
 - **Sull'HD, in `_cloud-gallery\`**: copia del database (riletta e controllata) e tutte le anteprime (3,7 GB, confrontate con le originali).
 - **Risultato dell'analisi**: anche nei volumi Docker del PC, e salvato in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018`. **Non cancellarlo.** Video da leggere: 1.134 su 1.170.
@@ -18,8 +18,8 @@ Aggiornato il 22/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | nella pagina del launcher: "Rete di casa" (scegliere la Wi-Fi) e "Diagnosi", "Togli la vecchia sorveglianza". Windows chiede il permesso | persona | PC |
-| 2 | provare `galleria.local` dal telefono, poi "Stacca in sicurezza" e ricollegare l'HD, poi un riavvio del PC | persona, Claude | PC |
+| 1 | aprire `http://galleria.local:2284` dal browser del telefono, sulla Wi-Fi di casa | persona | telefono |
+| 2 | "Stacca in sicurezza", staccare e ricollegare l'HD, poi un riavvio del PC: Immich deve ripartire da solo | persona, Claude | PC |
 | 3 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
 | 4 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
 | 5 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
@@ -57,6 +57,7 @@ Aggiornato il 22/12/2026.
 - **Dal PC stesso** l'indirizzo Wi-Fi e quello Tailscale di Immich non rispondono mai (WSL `mirrored`): dal PC si usa `localhost`, la prova va fatta dal telefono.
 - Dopo il riavvio Docker Desktop può non partire da solo: il launcher lo accende quando c'è l'HD.
 - **Se l'HD si collega con Docker già acceso, Docker non lo vede** ("bind source path does not exist"). Va riavviato Docker Desktop: il launcher se ne accorge e lo fa da solo, un paio di minuti.
+- Nel firewall di Windows ci sono due regole di nome `avvia-galleria.exe`, nate dalle prove con `launcher\dist`: solo reti private, non servono e si possono togliere (Windows chiede il permesso).
 - **Il 22/12 il PC si è spento di colpo** dopo le 9:03, senza arresto regolare (batteria, corrente o blocco: da capire). Il database si è recuperato da solo e i 792 file arrivati nell'ultima ora erano integri.
 - **Sul PC il modello di cartelle di Immich era già impostato** su anno/mese/giorno: va lasciato così.
 
@@ -83,7 +84,8 @@ Aggiornato il 22/12/2026.
 - **Difetti del launcher trovati così e corretti**: perdeva il testo degli errori di Docker, quindi nessuna correzione automatica poteva scattare; non riconosceva Docker che non vede l'HD; in quel caso le anteprime sarebbero finite in una cartella finta, sembrando salvate sull'HD. Ora prima di accendere Immich controlla che Docker legga l'HD. Prove automatiche con gli errori veri.
 - **Passaggio al launcher riuscito** in meno di 6 minuti, con Immich spento meno di uno: conti identici prima e dopo (9.086 foto, 1.768 video, 343 persone di cui 6 con nome, 13 album). Launcher copiato sull'HD e aperto da lì. Avvio automatico attivo e scritto nel registro vero di Windows.
 - **Anteprima con i dati veri**: 537 GB in 24.353 file, dal 2001 a oggi, elenco letto in 13 secondi. Zoom da anni a mesi a giorni provato.
-- **Non provati**: conferma della rete e rimozione della vecchia attività dal launcher (chiedono il permesso di Windows), espulsione vera dell'HD e ricollegamento, `galleria.local` dal telefono, avvio automatico dopo un riavvio.
+- **Rete di casa e vecchia attività confermate dalla persona** nella pagina, con il permesso di Windows. Controllato: attività tolta, Wi-Fi privata, porta 2284 aperta solo sulle reti private e bloccata sulle pubbliche, sia nel firewall di Windows sia in quello di WSL. `galleria.local` risponde sulla rete con l'indirizzo giusto.
+- **Non provati**: `galleria.local` dal telefono, espulsione vera dell'HD e ricollegamento, avvio automatico dopo un riavvio.
 
 ### 21/12/2026
 

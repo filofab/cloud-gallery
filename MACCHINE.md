@@ -7,7 +7,7 @@ Da aggiornare dopo ogni installazione o cambio di disco. Niente password e nient
 | Nome | Modello | Ruolo | Indirizzo Tailscale | Sessione Claude | Note |
 |---|---|---|---|---|---|
 | pi3 | Raspberry Pi 3 Model B, 1 GB, Debian 13 | nodo | 100.77.107.2 | claude-gallery-pi3 | nodo installato, ora senza disco (il disco è tornato sul PC il 21/12) |
-| pc | PC Windows 11 portatile, NVIDIA RTX 3050 | galleria di casa (Immich, porta 2284) | 100.116.163.31 | | Wi-Fi di casa 192.168.8.244 (DHCP, può cambiare). Gestita dal launcher dal 22/12, con avvio automatico: `docs/8-launcher.md` |
+| pc | PC Windows 11 portatile, NVIDIA RTX 3050 | galleria di casa (Immich, porta 2284) | 100.116.163.31 | | Wi-Fi di casa 192.168.8.244 (DHCP, può cambiare). Sulla Wi-Fi anche `galleria.local`. Gestita dal launcher dal 22/12, con avvio automatico: `docs/8-launcher.md` |
 
 ## Dischi
 

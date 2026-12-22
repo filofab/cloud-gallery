@@ -163,7 +163,8 @@ function Avvia {
 
 function Casa-Pronta($casa) {
     # il file .immich in ogni cartella dice che è il disco giusto ed è collegato
-    foreach ($c in $cartelleCasa) { if (-not (Test-Path (Join-Path $casa "$c\.immich"))) { return $false } }
+    # (niente Join-Path: se la lettera del disco non esiste dà errore invece di rispondere "non pronta")
+    foreach ($c in $cartelleCasa) { if (-not (Test-Path "$casa\$c\.immich")) { return $false } }
     $true
 }
 

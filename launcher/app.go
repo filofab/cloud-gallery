@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -126,10 +127,19 @@ func (a *App) collegaDisco(radice string) {
 	_ = leggiJSON(a.dirProgetto("stato.json"), a.locale)
 	a.locale.Seriale, a.locale.Radice = a.cfg.Seriale, radice
 	reg.impostaHD(a.p.CG("log"), m.Nome)
-	if a.cfg.Seriale != "" && (a.noto.Seriale != a.cfg.Seriale || a.noto.Radice != radice) {
-		a.noto = DiscoNoto{Seriale: a.cfg.Seriale, Radice: radice, Progetto: a.prog.Nome}
-		_ = scriviJSON(a.p.Loc("disco.json"), a.noto)
+	if !a.o.InPassaggio {
+		a.registraDisco()
 	}
+}
+
+// registraDisco annota su questo PC quale HD usa il launcher. Da quel momento pc/analizza.ps1 si fa da parte:
+// durante il passaggio si aspetta quindi che tutto sia riuscito. Va chiamata con a.mu preso.
+func (a *App) registraDisco() {
+	if a.cfg == nil || a.cfg.Seriale == "" || (a.noto.Seriale == a.cfg.Seriale && a.noto.Radice == a.p.Radice) {
+		return
+	}
+	a.noto = DiscoNoto{Seriale: a.cfg.Seriale, Radice: a.p.Radice, Progetto: a.prog.Nome}
+	_ = scriviJSON(a.p.Loc("disco.json"), a.noto)
 }
 
 func (a *App) discoStaccato() {
@@ -317,6 +327,9 @@ func (a *App) accendiDentro(ctx context.Context, passo func(string)) error {
 	if err := a.scriviCompose(); err != nil {
 		return err
 	}
+	if err := a.assicuraVistaHD(ctx, passo); err != nil {
+		return err
+	}
 	passo("Accendo il database di questo PC")
 	if _, err := a.compose(ctx, 10*time.Minute, "up", "-d", "database", "redis"); err != nil {
 		return spiegaErroreDocker(err)
@@ -460,12 +473,50 @@ func discoDaControllare(d *InfoDisco) bool {
 		strings.EqualFold(d.Salute, "Unhealthy")
 }
 
-// spiegaErroreDocker riconosce gli errori di Docker già incontrati e li spiega.
+// montaggioRotto: Docker Desktop non vede l'HD, anche se Windows lo vede. Succede se l'HD viene collegato dopo
+// l'accensione di Docker ("does not exist") o dopo uno stacco brusco, per esempio con chkdsk ("file exists").
 func montaggioRotto(err error) bool {
 	m := err.Error()
-	return strings.Contains(m, "/run/desktop/mnt/host") && strings.Contains(m, "file exists")
+	return strings.Contains(m, "/run/desktop/mnt/host") && (strings.Contains(m, "file exists") || strings.Contains(m, "does not exist"))
 }
 
+// dockerVedeHD controlla che dai contenitori si legga davvero questo HD, in sola lettura e senza creare nulla.
+func (a *App) dockerVedeHD(ctx context.Context) error {
+	img := "ghcr.io/immich-app/immich-server:" + a.cfg.Immich
+	_, err := eseguiDocker(ctx, 2*time.Minute, "run", "--rm", "--pull", "never", "--network", "none",
+		"--mount", montaHD(a.p.Radice, "/hd", true), "--entrypoint", "test", img, "-f", "/hd/_cloud-gallery/config.json")
+	return err
+}
+
+// assicuraVistaHD: prima di accendere Immich e di toccare le copie, Docker deve vedere l'HD. Se non lo vede, su
+// Windows basta riavviare Docker Desktop.
+func (a *App) assicuraVistaHD(ctx context.Context, passo func(string)) error {
+	img := "ghcr.io/immich-app/immich-server:" + a.cfg.Immich
+	if _, err := eseguiDocker(ctx, time.Minute, "image", "inspect", "--format", "{{.Id}}", img); err != nil {
+		passo("Scarico Immich da internet: qualche minuto")
+		if _, err := a.compose(ctx, 90*time.Minute, "pull", "immich-server"); err != nil {
+			return fmt.Errorf("Immich non è su questo PC e non riesco a scaricarlo: %v", err)
+		}
+	}
+	err := a.dockerVedeHD(ctx)
+	if err == nil {
+		return nil
+	}
+	if runtime.GOOS != "windows" {
+		return fmt.Errorf("Docker non vede l'HD: %v", err)
+	}
+	passo("Docker non vede l'HD (succede quando l'HD si collega dopo l'accensione): riavvio Docker Desktop. Anche l'altro Immich, se c'è, si ferma un momento")
+	logf("Docker non vede l'HD (%v): riavvio Docker Desktop", err)
+	if e := riavviaDocker(ctx); e != nil {
+		return e
+	}
+	if err := a.dockerVedeHD(ctx); err != nil {
+		return fmt.Errorf("Docker non vede l'HD nemmeno dopo averlo riavviato: riavvia il PC e riprova. Dettaglio: %v", err)
+	}
+	return nil
+}
+
+// spiegaErroreDocker riconosce gli errori di Docker già incontrati e li spiega.
 func spiegaErroreDocker(err error) error {
 	m := err.Error()
 	switch {

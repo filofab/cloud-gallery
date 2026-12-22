@@ -546,7 +546,7 @@ if [ "$n" = 0 ]; then echo vuoto; exit 0; fi
 diff=$(tar -df /a/%[1]s.tmp 2>&1 | grep -v 'Mod time differs' || true)
 if [ -n "$diff" ]; then printf '%%s\n' "$diff" | head -5 >&2; exit 1; fi
 mv /a/%[1]s.tmp /a/%[1]s; echo $n`, nome, filtro)
-	out, err := eseguiDocker(ctx, 2*time.Hour, "run", "--rm", "-v", a.prog.Volume("dati")+":/da:ro", "-v", sorgenteDocker(dir)+":/a",
+	out, err := eseguiDocker(ctx, 2*time.Hour, "run", "--rm", "-v", a.prog.Volume("dati")+":/da:ro", "--mount", montaHD(dir, "/a", false),
 		"--entrypoint", "sh", img, "-c", script)
 	if err != nil {
 		return fmt.Errorf("anteprime non salvate: %v", err)
@@ -592,7 +592,7 @@ func (a *App) rimettiAnteprime(ctx context.Context, passo func(string)) error {
 	a.assicuraVolume(ctx, "dati")
 	img := "ghcr.io/immich-app/immich-server:" + a.cfg.Immich
 	script := "set -e; mkdir -p /a/thumbs; cd /a/thumbs; for f in \"$@\"; do tar -xf \"/da/$f\"; done"
-	arg := []string{"run", "--rm", "-v", a.prog.Volume("dati") + ":/a", "-v", sorgenteDocker(dir) + ":/da:ro", "--entrypoint", "sh", img, "-c", script, "rimetti"}
+	arg := []string{"run", "--rm", "-v", a.prog.Volume("dati") + ":/a", "--mount", montaHD(dir, "/da", true), "--entrypoint", "sh", img, "-c", script, "rimetti"}
 	if _, err := eseguiDocker(ctx, 2*time.Hour, append(arg, nuovi...)...); err != nil {
 		// la galleria funziona lo stesso: mancano solo le immagini piccole
 		avvisof("anteprime non copiate dall'HD: %v", err)

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -188,5 +189,40 @@ func TestAttesaDopoFallimento(t *testing.T) {
 		if g := attesaDopoFallimento(n); g != voluta {
 			t.Errorf("dopo %d fallimenti: %s, volevo %s", n, g, voluta)
 		}
+	}
+}
+
+// Gli errori sono quelli veri: l'HD collegato dopo l'accensione di Docker (22/12/2026) e lo stacco forzato di chkdsk.
+func TestErroriDocker(t *testing.T) {
+	uscita := errors.New("exit status 1")
+	manca := `Error response from daemon: invalid mount config for type "bind": bind source path does not exist: /run/desktop/mnt/host/d/immich/upload`
+	casi := map[string]string{
+		"docker run":     "docker: " + manca + "\n\nRun 'docker run --help' for more information",
+		"docker compose": " Container cg_pc_database  Running\n Container cg_pc_server  Starting\n" + manca,
+		"dopo chkdsk":    "Error response from daemon: error while creating mount source path '/run/desktop/mnt/host/d': mkdir /run/desktop/mnt/host/d: file exists",
+	}
+	for nome, testo := range casi {
+		if m := messaggioErrore(testo, uscita); !montaggioRotto(errors.New("docker compose up -d: " + m)) {
+			t.Errorf("%s: non riconosciuto come HD non visto da Docker: %q", nome, m)
+		}
+	}
+	porta := " Container cg_pc_server  Starting\nError response from daemon: Bind for 0.0.0.0:2284 failed: port is already allocated"
+	if e := spiegaErroreDocker(errors.New(messaggioErrore(porta, uscita))); !strings.Contains(e.Error(), "già usata") {
+		t.Errorf("porta occupata non spiegata: %v", e)
+	}
+	if m := messaggioErrore("\n", uscita); m != "exit status 1" {
+		t.Errorf("senza testo resta il codice di uscita, non %q", m)
+	}
+	if montaggioRotto(errors.New("bind source path does not exist: /home/foto")) {
+		t.Error("su Linux una cartella che manca non è un problema di Docker Desktop")
+	}
+}
+
+func TestMontaHD(t *testing.T) {
+	if g, v := montaHD(`D:\`, "/hd", true), `type=bind,source=D:\,target=/hd,readonly`; g != v {
+		t.Errorf("%s, volevo %s", g, v)
+	}
+	if g, v := montaHD(`D:\foto, video`, "/a", false), `type=bind,"source=D:\foto, video",target=/a`; g != v {
+		t.Errorf("%s, volevo %s", g, v)
 	}
 }

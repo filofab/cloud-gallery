@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -22,6 +23,44 @@ func ultimaRiga(s string) string {
 	return ""
 }
 
+// messaggioErrore sceglie, tra le righe scritte da docker, quelle che spiegano l'errore: da qui si riconoscono i
+// problemi già incontrati. Docker chiude spesso con righe che non aiutano (l'avanzamento di compose, "Run 'docker
+// run --help'"), e il codice di uscita da solo ("exit status 1") non dice nulla: si usa solo se non c'è altro.
+func messaggioErrore(testo string, err error) string {
+	var utili []string
+	for _, r := range strings.Split(testo, "\n") {
+		r = strings.TrimSpace(r)
+		scarta := r == "" || strings.HasPrefix(r, "Run 'docker") || strings.Contains(r, "level=warning")
+		for _, p := range []string{"Container ", "Network ", "Volume ", "Image "} {
+			scarta = scarta || strings.HasPrefix(r, p)
+		}
+		if !scarta {
+			utili = append(utili, r)
+		}
+	}
+	if len(utili) == 0 {
+		return err.Error()
+	}
+	if len(utili) > 3 {
+		utili = utili[len(utili)-3:]
+	}
+	return strings.Join(utili, " | ")
+}
+
+// montaHD collega una cartella del computer a un contenitore. Con --mount, se Docker non vede la cartella
+// risponde con un errore; con -v ne creerebbe una vuota al suo posto, e le copie finirebbero lì invece che sull'HD.
+func montaHD(cartella, dentro string, solaLettura bool) string {
+	campo := "source=" + sorgenteDocker(cartella)
+	if strings.ContainsAny(campo, ",\"") {
+		campo = `"` + strings.ReplaceAll(campo, `"`, `""`) + `"`
+	}
+	m := "type=bind," + campo + ",target=" + dentro
+	if solaLettura {
+		m += ",readonly"
+	}
+	return m
+}
+
 // eseguiDocker esegue un comando docker e restituisce l'uscita. In caso di errore, l'uscita è nel messaggio.
 func eseguiDocker(ctx context.Context, timeout time.Duration, arg ...string) (string, error) {
 	ctx, annulla := context.WithTimeout(ctx, timeout)
@@ -35,7 +74,7 @@ func eseguiDocker(ctx context.Context, timeout time.Duration, arg ...string) (st
 		if testo == "" {
 			testo = strings.TrimSpace(out.String())
 		}
-		return out.String(), fmt.Errorf("%s", ultimaRiga(testo+"\n"+err.Error()))
+		return out.String(), errors.New(messaggioErrore(testo, err))
 	}
 	return out.String(), nil
 }

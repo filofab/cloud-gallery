@@ -133,6 +133,10 @@ func eseguiPassaggio(o Opzioni) int {
 	if seg.DBPassword == "" {
 		return esci("in .env manca la password del database")
 	}
+	var noto DiscoNoto
+	if o.Progetto == "" && leggiJSON(filepath.Join(cartellaLocale(), "disco.json"), &noto) == nil && noto.Progetto == progettoPredefinito().Nome {
+		return esci("questo PC usa già il launcher: il passaggio è già stato fatto. Apri \"Avvia Galleria\" dall'HD")
+	}
 	fmt.Printf("Passaggio al launcher: HD %s (%s), foto del telefono in %s\n", radice, nome, casa)
 
 	// La vecchia sorveglianza si mette in pausa: non deve riaccendere Immich con i file vecchi.
@@ -141,12 +145,10 @@ func eseguiPassaggio(o Opzioni) int {
 		return esci("non riesco a mettere in pausa la vecchia sorveglianza: %v", err)
 	}
 	fallito := func(f string, arg ...any) int {
-		_ = os.Remove(fermo) // si torna alla vecchia sorveglianza, che riaccende Immich come prima
-		if o.Progetto == "" {
-			// analizza.ps1 si fa da parte quando trova questo file: senza, torna a gestire il PC anche dopo un riavvio
-			_ = os.Remove(filepath.Join(cartellaLocale(), "disco.json"))
-		}
-		fmt.Println("La vecchia sorveglianza riprende: Immich torna come prima.")
+		// Si torna alla vecchia sorveglianza, che entro un minuto riaccende Immich come prima: disco.json, che la
+		// farebbe spegnere, si scrive solo a passaggio riuscito.
+		_ = os.Remove(fermo)
+		fmt.Println("La vecchia sorveglianza riprende: entro un paio di minuti Immich torna come prima.")
 		return esci(f, arg...)
 	}
 	fmt.Println("Vecchia sorveglianza in pausa (pc\\.fermo).")
@@ -160,7 +162,7 @@ func eseguiPassaggio(o Opzioni) int {
 		return fallito("configurazione non scritta sull'HD: %v", err)
 	}
 
-	o2 := Opzioni{Disco: radice, Progetto: o.Progetto, NonAprire: true}
+	o2 := Opzioni{Disco: radice, Progetto: o.Progetto, NonAprire: true, InPassaggio: true}
 	a := nuovaApp(o2)
 	if a.cfg == nil || a.segreti == nil {
 		return fallito("non rileggo la configurazione dall'HD")
@@ -230,6 +232,10 @@ func eseguiPassaggio(o Opzioni) int {
 	if dopo.Foto < prima.Foto || dopo.Video < prima.Video || dopo.Persone < prima.Persone || dopo.Nomi < prima.Nomi || dopo.Album < prima.Album || dopo.Utenti < prima.Utenti {
 		return esci("i conti non tornano: controlla prima di andare avanti (nulla è stato cancellato)")
 	}
+	a.mu.Lock()
+	a.o.InPassaggio = false
+	a.registraDisco() // da qui la vecchia sorveglianza si spegne da sola
+	a.mu.Unlock()
 	logf("passaggio al launcher riuscito: %d foto, %d video, %d persone", dopo.Foto, dopo.Video, dopo.Persone)
 	fmt.Println("Fatto: conti uguali. Ora apri il launcher dall'HD per togliere la vecchia sorveglianza e scegliere l'avvio automatico.")
 	a.fermaMDNS()

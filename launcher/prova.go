@@ -64,7 +64,7 @@ func eseguiPreparaProva(o Opzioni) int {
 	_ = os.MkdirAll(cartellaAnt, 0o755)
 	fileAnt := fmt.Sprintf("anteprime-%s.tar", time.Now().Format("20060102-150405"))
 	script := fmt.Sprintf(`set -e; cd /da/thumbs; ls -d ./*/00 >/dev/null; tar -cf /a/%[1]s ./*/00; tar -tf /a/%[1]s | grep -vc '/$'`, fileAnt)
-	out, err := eseguiDocker(ctx, 10*time.Minute, "run", "--rm", "-v", a.prog.Volume("dati")+":/da:ro", "-v", sorgenteDocker(cartellaAnt)+":/a",
+	out, err := eseguiDocker(ctx, 10*time.Minute, "run", "--rm", "-v", a.prog.Volume("dati")+":/da:ro", "--mount", montaHD(cartellaAnt, "/a", false),
 		"--entrypoint", "sh", "ghcr.io/immich-app/immich-server:"+cfg.Immich, "-c", script)
 	if err != nil {
 		return esci("anteprime di prova: %v", err)

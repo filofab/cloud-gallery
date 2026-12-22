@@ -29,6 +29,7 @@ type Opzioni struct {
 	Qui          bool
 	Versione     bool
 	PreparaProva string
+	InPassaggio  bool // passaggio in corso: il PC si registra solo alla fine
 }
 
 func main() {

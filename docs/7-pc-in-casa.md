@@ -2,6 +2,8 @@
 
 Per chi tiene il disco attaccato a un PC Windows invece che a un Raspberry. Il telefono salva le foto con l'app Immich quando è sulla Wi-Fi di casa, anche senza internet. Volti, mappa e ricerca sono quelli già calcolati con `pc/analizza.ps1` (`docs/6-analisi-su-pc.md`).
 
+> **Dopo il passaggio al launcher** (`docs/8-launcher.md`) questa guida serve solo come storia: la galleria la gestisce `Avvia Galleria.exe` sull'HD. `analizza.ps1` allora si rifiuta di accendere o fermare Immich, e la vecchia sorveglianza si ferma da sola.
+
 ## Come funziona
 
 - Le foto del telefono vanno sul disco, in `D:\immich\library\<persona>\anno\mese\giorno`, con il loro nome originale. Si leggono anche senza Immich.

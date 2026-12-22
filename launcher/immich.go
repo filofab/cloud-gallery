@@ -537,11 +537,14 @@ func (a *App) salvaAnteprime(ctx context.Context, passo func(string)) error {
 	}
 	// Dopo la scrittura rilegge il file e lo confronta con le anteprime: contano contenuto e dimensione
 	// (le date delle cartelle cambiano da sole quando Immich aggiunge anteprime).
-	script := fmt.Sprintf(`set -e; cd /da/thumbs; tar -cf /a/%[1]s.tmp %[2]s.
+	// Con Immich acceso tar può rispondere 1, "file cambiato durante la lettura": basta il confronto che segue.
+	// Un file a metà, di un tentativo interrotto, si toglie sempre: sull'HD restano solo copie controllate.
+	script := fmt.Sprintf(`set -e; rm -f /a/anteprime-*.tar.tmp; trap 'rm -f /a/%[1]s.tmp' EXIT; cd /da/thumbs
+tar -cf /a/%[1]s.tmp %[2]s. || [ $? -eq 1 ]
 n=$(tar -tf /a/%[1]s.tmp | grep -vc '/$' || true)
-if [ "$n" = 0 ]; then rm /a/%[1]s.tmp; echo vuoto; exit 0; fi
+if [ "$n" = 0 ]; then echo vuoto; exit 0; fi
 diff=$(tar -df /a/%[1]s.tmp 2>&1 | grep -v 'Mod time differs' || true)
-if [ -n "$diff" ]; then printf '%%s\n' "$diff" | head -5 >&2; rm /a/%[1]s.tmp; exit 1; fi
+if [ -n "$diff" ]; then printf '%%s\n' "$diff" | head -5 >&2; exit 1; fi
 mv /a/%[1]s.tmp /a/%[1]s; echo $n`, nome, filtro)
 	out, err := eseguiDocker(ctx, 2*time.Hour, "run", "--rm", "-v", a.prog.Volume("dati")+":/da:ro", "-v", sorgenteDocker(dir)+":/a",
 		"--entrypoint", "sh", img, "-c", script)

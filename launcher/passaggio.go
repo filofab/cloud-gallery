@@ -142,6 +142,10 @@ func eseguiPassaggio(o Opzioni) int {
 	}
 	fallito := func(f string, arg ...any) int {
 		_ = os.Remove(fermo) // si torna alla vecchia sorveglianza, che riaccende Immich come prima
+		if o.Progetto == "" {
+			// analizza.ps1 si fa da parte quando trova questo file: senza, torna a gestire il PC anche dopo un riavvio
+			_ = os.Remove(filepath.Join(cartellaLocale(), "disco.json"))
+		}
 		fmt.Println("La vecchia sorveglianza riprende: Immich torna come prima.")
 		return esci(f, arg...)
 	}

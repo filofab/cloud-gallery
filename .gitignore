@@ -28,3 +28,6 @@ pc/.chiave
 pc/.escludi
 pc/.fermo
 pc/sorveglia.log
+
+# Launcher compilato (si rifà con launcher/costruisci.ps1)
+launcher/dist/

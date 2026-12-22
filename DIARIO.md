@@ -7,7 +7,8 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 Aggiornato il 22/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): staccato dal Pi 3 e **di nuovo collegato al PC** come `D:`. Riparato il 22/12 con `chkdsk D: /spotfix`: ora `chkdsk D: /scan` non trova problemi e Windows lo segna sano. 404 GB liberi.
-- **PC = galleria di casa** (`docs/7-pc-in-casa.md`): **Immich acceso** dal 22/12, con le foto nuove in `D:\immich`. **Il backup del telefono funziona**: il 22/12 sono arrivati 465 file (248 foto, 217 video, 2,6 GB) in `D:\immich\library`. Wi-Fi privata, firewall aperto solo alle reti private, sorveglianza attiva.
+- **PC = galleria di casa** (`docs/7-pc-in-casa.md`): **Immich acceso** dal 22/12, con le foto nuove in `D:\immich`. **Il backup del telefono funziona**: alle 8:32 del 22/12 erano arrivati 1.311 file (731 foto, 580 video), e il telefono stava ancora mandando il secondo gruppo. Wi-Fi privata, firewall aperto solo alle reti private, sorveglianza attiva.
+- **Launcher sull'HD** (`docs/8-launcher.md`, `launcher/`): scritto e provato su un "PC nuovo" simulato. **Il passaggio di questo PC non è ancora fatto**: ferma Immich per un paio di minuti, quindi si fa quando il telefono ha finito il backup. Fino ad allora la galleria resta quella di `analizza.ps1`.
 - **Risultato dell'analisi**: anche nei volumi Docker del PC, e salvato in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018`. **Non cancellarlo.** Video da leggere: 1.134 su 1.170.
 - **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
@@ -16,10 +17,12 @@ Aggiornato il 22/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | launcher sull'HD (piano approvato il 22/12, `docs/8-launcher.md` quando pronto): fase 1 su questo PC | Claude | PC |
-| 2 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
-| 3 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
-| 4 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare) | tutti | pi5 |
+| 1 | passaggio di questo PC al launcher (`launcher\dist\avvia-galleria.exe --passaggio`), quando il telefono ha finito il backup; poi copiare il launcher sull'HD | Claude | PC |
+| 2 | dopo il passaggio, nella pagina del launcher: confermare la rete di casa e togliere la vecchia sorveglianza (Windows chiede il permesso), provare "Stacca in sicurezza" e ricollegare l'HD, provare `galleria.local` dal telefono | persona | PC |
+| 3 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
+| 4 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
+| 5 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
+| 6 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -67,6 +70,12 @@ Aggiornato il 22/12/2026.
 - **PC riavviato**: la sorveglianza è partita da sola, Docker Desktop no (acceso con `sblocca-docker.ps1`). **`analizza.ps1 casa` riuscito**: `D:\immich` contiene i file `.immich` e la copia del database, Immich risponde su `localhost:2284` e il disco con le vecchie foto resta in sola lettura. Da Wi-Fi e Tailscale non si può provare dal PC stesso, e il Pi 3 è spento: manca la prova dal telefono. I 21 GB in più visti da `chkdsk` erano temporanei: di nuovo 404 GB liberi.
 - **Primo backup dal telefono riuscito**: 465 file in `D:\immich\library\admin\<anno>\<mese>\<giorno>`, arrivati tra le 6:17 e le 6:33. Sono per ora solo nel database di questo PC: la prossima copia del database sull'HD li comprenderà.
 - **Piano del launcher approvato**: un file sull'HD che avvia la galleria su qualunque PC Windows o Linux, con controlli, rete, cartelle, anteprima dello spazio con linea del tempo, telefono con QR. Il database viaggia sull'HD come copia, le anteprime restano sul PC, e l'HD lavora poco e solo in sequenza.
+- **Launcher scritto** (`launcher/`, Go, un file per Windows e uno per Linux, compilato dentro Docker con `launcher\costruisci.ps1`). `--controlla` sul PC vero: tutto a posto, solo l'avviso della batteria.
+- **Provato su un "PC nuovo" simulato**, con progetto Docker, porta 2286 e cartella separati: la galleria vera non è stata toccata. Il ripristino dal finto HD ha dato conti identici (8.787 foto, 1.614 video, 332 persone, 6 con nome), con le anteprime copiate dall'HD. Poi Immich acceso in 8 secondi, "Stacca in sicurezza" (nessuna scrittura sull'HD perché non era cambiato nulla), anteprima con linea del tempo, QR, pannello, diagnosi e rapporto senza password. La prova è stata poi rimossa del tutto.
+- **Problemi trovati dalle prove e corretti**: copia del database fatta mentre il telefono mandava foto, con conti diversi dalla copia (ora copia e conti vengono dalla stessa fotografia del database); Immich che su un PC nuovo non partiva per i file `.immich` mancanti nelle sue cartelle sul PC; un avvio fallito ritentato ogni minuto (ora sempre più di rado); Immich riacceso dopo uno stacco con espulsione rifiutata.
+- **Link dell'app nei QR** controllati con la guida ufficiale di Immich: App Store e Google Play corrispondono. La pagina di Google Play non si è lasciata leggere direttamente.
+- `pc\analizza.ps1` ora si fa da parte quando il launcher gestisce il PC.
+- **Non provati**: espulsione vera dell'HD e ricollegamento, `galleria.local` dal telefono, avvio automatico dopo un riavvio. Si provano dopo il passaggio.
 
 ### 21/12/2026
 

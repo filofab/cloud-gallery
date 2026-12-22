@@ -83,6 +83,14 @@ function Code-Aperte {
     }
 }
 
+function Del-Launcher {
+    # Dal passaggio al launcher (docs/8-launcher.md) la galleria di questo PC la gestisce "Avvia Galleria.exe":
+    # questo script non deve più accenderla o fermarla, altrimenti userebbe la configurazione vecchia.
+    $f = Join-Path $env:LOCALAPPDATA 'CloudGallery\disco.json'
+    if (-not (Test-Path $f)) { return $false }
+    try { return ((Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json).progetto -eq 'cloud-gallery-pc') } catch { return $false }
+}
+
 function Controlla-Disco($d) {
     if (-not (Test-Path $d) -or -not (Get-ChildItem $d -Force | Select-Object -First 1)) { Esci "$d non è collegato o è vuoto" }
 }
@@ -209,6 +217,7 @@ function Sorveglia {
     }
     while ($true) {
         try {
+            if (Del-Launcher) { Scrivi 'questo PC ora usa il launcher: la vecchia sorveglianza si ferma'; exit 0 }
             if (-not (Docker-Acceso)) {
                 $senzaDocker++
                 if ($senzaDocker % 5 -eq 0) { Scrivi 'Docker non risponde: provo a riaccenderlo'; & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $qui 'sblocca-docker.ps1') *> $null }
@@ -343,6 +352,10 @@ function Esporta {
     Get-ChildItem $cartella | Select-Object Name, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } } | Format-Table -AutoSize | Out-Host
     Write-Host "Risultato salvato in $cartella"
     Write-Host 'Contiene volti e luoghi di persone vere: non va su GitHub.'
+}
+
+if ($Azione -notin 'stato', 'esporta', 'sorveglia' -and (Del-Launcher)) {
+    Esci 'questo PC ora è gestito dal launcher: usa "Avvia Galleria.exe" sull''HD (docs/8-launcher.md)'
 }
 
 switch ($Azione) {

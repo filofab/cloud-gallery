@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="gettone" content="{{GETTONE}}">
+<meta name="versione" content="{{VERSIONE}}">
+<title>Cloud Gallery</title>
+<link rel="stylesheet" href="/web/stile.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23257de0'/%3E%3Cpath d='M3 12l3-4 2 2 3-4 2 6z' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="testata">
+  <span class="marchio">Cloud Gallery</span>
+  <span class="dove" id="dove"></span>
+  <span class="spazio"></span>
+  <span class="pillola" id="pillola-disco"><span class="punto"></span><span>HD</span></span>
+  <span class="pillola" id="pillola-immich"><span class="punto"></span><span>Galleria</span></span>
+</header>
+
+<div class="corpo">
+  <nav class="passi" id="passi" aria-label="Passi">
+    <button data-vista="controlli"><span class="num">1</span>Controlli</button>
+    <button data-vista="rete"><span class="num">2</span>Rete di casa</button>
+    <button data-vista="cartelle"><span class="num">3</span>Cartelle</button>
+    <button data-vista="anteprima"><span class="num">4</span>Anteprima</button>
+    <button data-vista="avvio"><span class="num">5</span>Avvio</button>
+    <button data-vista="telefono"><span class="num">6</span>Telefono</button>
+    <hr>
+    <button data-vista="pannello"><span class="num">⌂</span>Pannello</button>
+    <button data-vista="diagnosi"><span class="num">?</span>Diagnosi</button>
+  </nav>
+
+  <main>
+    <section class="vista" id="vista-nessun-disco">
+      <div class="scheda">
+        <h2>Collega l'HD della galleria</h2>
+        <p>Il launcher aspetta l'HD e lo riconosce da solo, anche se Windows gli dà un'altra lettera.</p>
+        <p class="secondario">Se l'HD è collegato ma non compare, apri questo programma dall'HD stesso (doppio clic su <b>Avvia Galleria</b>).</p>
+      </div>
+    </section>
+
+    <section class="vista" id="vista-nuovo-disco">
+      <div class="scheda">
+        <h2>Questo HD non è ancora una galleria</h2>
+        <p>Il launcher lo prepara in pochi passi: controlla il PC, ti fa scegliere la rete di casa e le cartelle, poi accende la galleria.</p>
+        <p class="secondario">Nulla viene cancellato o formattato: le foto che ci sono restano dove sono e si possono mostrare in galleria così come sono.</p>
+        <button class="pulsante primario" data-vai="controlli">Comincia dai controlli</button>
+      </div>
+    </section>
+
+    <section class="vista" id="vista-controlli">
+      <h2>Controlli</h2>
+      <p class="secondario">Il launcher guarda se questo PC può fare da galleria senza rischi. Non cambia nulla.</p>
+      <div class="riepilogo" id="controlli-riepilogo">Controllo il PC…</div>
+      <div class="scheda"><ul class="controlli" id="controlli-lista"></ul></div>
+      <div class="riga">
+        <button class="pulsante" id="controlli-aggiorna">Ricontrolla</button>
+        <button class="pulsante primario" id="controlli-avanti">Avanti: rete di casa</button>
+      </div>
+    </section>
+
+    <section class="vista" id="vista-rete">
+      <h2>Rete di casa</h2>
+      <div class="scheda">
+        <p>Scegli la rete di casa: il telefono fa il backup quando è collegato a questa rete, anche senza internet.</p>
+        <p class="secondario piccolo">Windows la segnerà come <b>privata</b> e aprirà la porta della galleria solo sulle reti private: su una rete pubblica (un bar, un albergo) la galleria resta chiusa. Ti chiederà il permesso con una sua finestra.</p>
+        <div class="reti" id="reti-lista"></div>
+        <div class="riga" style="margin-top:14px">
+          <button class="pulsante primario" id="rete-usa" disabled>Usa questa rete</button>
+          <button class="pulsante" id="rete-aggiorna">Aggiorna l'elenco</button>
+        </div>
+        <div class="messaggio nascosto" id="rete-messaggio"></div>
+      </div>
+    </section>
+
+    <section class="vista" id="vista-cartelle">
+      <h2>Cartelle</h2>
+      <div class="scheda">
+        <h3>Dove vanno le foto del telefono</h3>
+        <p class="secondario piccolo">Una cartella dell'HD dove Immich salva le foto che arrivano dal telefono, divise per anno, mese e giorno. Puoi scrivere anche solo l'inizio del percorso: il launcher trova o crea la cartella giusta lì dentro.</p>
+        <div class="campo">
+          <input type="text" id="dest-percorso" aria-label="Cartella delle foto del telefono">
+          <button class="pulsante" id="dest-sfoglia">Sfoglia…</button>
+          <button class="pulsante" id="dest-prova">Controlla</button>
+        </div>
+        <div class="sfoglia nascosto" id="dest-elenco"></div>
+        <div class="messaggio" id="dest-messaggio"></div>
+      </div>
+      <div class="scheda">
+        <h3>Cosa mostrare in galleria</h3>
+        <p class="secondario piccolo">Le cartelle dell'HD con foto e video. Quelle spuntate si vedono in galleria, con volti e mappa; le altre restano sull'HD ma Immich non le legge. Le cartelle della galleria stessa sono sempre escluse.</p>
+        <div class="messaggio nascosto" id="cartelle-indice">Per vedere pesi e numero di file serve l'elenco dei file: lo legge l'anteprima.</div>
+        <ul class="albero" id="cartelle-albero"></ul>
+        <div class="messaggio avviso nascosto" id="cartelle-avviso"></div>
+      </div>
+      <div class="riga">
+        <button class="pulsante primario" id="cartelle-salva">Salva le cartelle</button>
+        <span class="secondario piccolo" id="cartelle-esito"></span>
+        <button class="pulsante nascosto" id="cartelle-leggi">Fai leggere le cartelle a Immich</button>
+      </div>
+    </section>
+
+    <section class="vista" id="vista-anteprima">
+      <h2>Anteprima</h2>
+      <div id="anteprima-vuota" class="scheda nascosto">
+        <p>Per l'anteprima il launcher legge l'elenco dei file dell'HD: solo nomi, pesi e date, senza aprirli. Lo fa una volta e lo salva sull'HD; dopo riparte da lì.</p>
+        <button class="pulsante primario" id="anteprima-leggi">Leggi l'elenco dei file</button>
+        <p class="secondario piccolo" id="anteprima-progresso"></p>
+      </div>
+      <div id="anteprima-piena" class="nascosto">
+        <div class="tessere" id="tessere"></div>
+        <div class="scheda">
+          <h3>Come è occupato l'HD</h3>
+          <div class="segmentata" id="segmentata" role="img"></div>
+          <div class="legenda" id="segmentata-legenda"></div>
+        </div>
+        <div class="scheda">
+          <h3>Linea del tempo</h3>
+          <p class="secondario piccolo" id="linea-nota"></p>
+          <div class="filtri" role="group" aria-label="Periodo e vista">
+            <div class="gruppo" id="preset">
+              <button data-preset="tutto" aria-pressed="true">Tutto</button>
+              <button data-preset="anno">1 anno</button>
+              <button data-preset="3mesi">3 mesi</button>
+              <button data-preset="mese">1 mese</button>
+            </div>
+            <label class="secondario piccolo">dal <input type="date" id="linea-da"></label>
+            <label class="secondario piccolo">al <input type="date" id="linea-a"></label>
+          </div>
+          <div class="sopra-grafico">
+            <div class="legenda" id="linea-legenda"></div>
+            <div class="filtri compatti" role="group" aria-label="Vista">
+              <div class="gruppo" id="forma">
+                <button data-forma="colonne" aria-pressed="true">Colonne</button>
+                <button data-forma="linea">Linea</button>
+              </div>
+              <div class="gruppo" id="filtro-galleria">
+                <button data-galleria="0" aria-pressed="true">Tutti i file</button>
+                <button data-galleria="1">Solo in galleria</button>
+              </div>
+            </div>
+          </div>
+          <div class="grafico" id="grafico" tabindex="0" aria-label="Peso dei file nel tempo. Frecce per scorrere, Invio per ingrandire."></div>
+          <p class="secondario piccolo" id="linea-totale"></p>
+          <div class="grafico panoramica" id="panoramica" aria-label="Periodo scelto: trascina le maniglie o la finestra"></div>
+          <p class="secondario piccolo">Trascina le maniglie per scegliere inizio e fine, o la finestra per spostarla. Un clic su una colonna ingrandisce quel periodo; doppio clic qui sopra per tornare a tutto.</p>
+          <div class="riga">
+            <button class="pulsante" id="tabella-mostra" aria-expanded="false">Mostra come tabella</button>
+            <button class="pulsante" id="anteprima-rileggi">Rileggi l'HD</button>
+            <span class="secondario piccolo" id="anteprima-quando"></span>
+          </div>
+          <div class="tabella-contenitore nascosto" id="tabella"></div>
+        </div>
+        <div class="riga"><button class="pulsante primario" data-vai="avvio">Avanti: accendi la galleria</button></div>
+      </div>
+    </section>
+
+    <section class="vista" id="vista-avvio">
+      <h2>Avvio</h2>
+      <div class="scheda">
+        <p class="stato-grande" id="avvio-stato"></p>
+        <p class="secondario" id="avvio-spiega">Il launcher accende Immich con Docker, controlla che risponda e salva una copia del database sull'HD.</p>
+        <div class="riga">
+          <button class="pulsante primario grande" id="avvio-accendi">Accendi la galleria</button>
+          <a class="pulsante nascosto" id="avvio-apri" target="_blank" rel="noopener">Apri Immich su questo PC</a>
+          <button class="pulsante nascosto" data-vai="telefono" id="avvio-telefono">Avanti: il telefono</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="vista" id="vista-telefono">
+      <h2>Il telefono</h2>
+      <div class="scheda">
+        <h3>1. Scarica l'app Immich</h3>
+        <div class="qr" id="qr-app"></div>
+      </div>
+      <div class="scheda">
+        <h3>2. Prova la rete</h3>
+        <p>Con il telefono sulla Wi-Fi di casa, inquadra questo QR: se si apre la pagina di Immich, la rete funziona.</p>
+        <div class="qr" id="qr-galleria"></div>
+      </div>
+      <div class="scheda">
+        <h3>3. Nell'app, scrivi questo indirizzo</h3>
+        <p><span class="indirizzo" id="tel-indirizzo"></span></p>
+        <p class="secondario piccolo" id="tel-alternativa"></p>
+      </div>
+      <div class="colonne2">
+        <div class="scheda">
+          <h3>iPhone</h3>
+          <ol class="istruzioni">
+            <li>Apri Immich, scrivi l'indirizzo qui sopra ed entra con il tuo account.</li>
+            <li>Quando chiede di trovare dispositivi sulla <b>rete locale</b>, rispondi <b>Consenti</b>: senza, non vede la galleria.</li>
+            <li>Foto: scegli <b>Accesso completo</b>, non "foto selezionate".</li>
+            <li>In Immich tocca l'icona della nuvola, scegli gli album (di solito <b>Recenti</b>) e attiva il <b>backup</b>.</li>
+            <li>Attiva il <b>backup in background</b> e, in Impostazioni › Immich, l'<b>aggiornamento app in background</b>.</li>
+          </ol>
+        </div>
+        <div class="scheda">
+          <h3>Android</h3>
+          <ol class="istruzioni">
+            <li>Apri Immich, scrivi l'indirizzo qui sopra ed entra con il tuo account.</li>
+            <li>Dai il permesso alle <b>foto e video</b> (tutti, non solo alcuni).</li>
+            <li>Tocca l'icona della nuvola, scegli le cartelle (di solito <b>Camera</b>) e attiva il <b>backup</b>.</li>
+            <li>Attiva il <b>backup in background</b>.</li>
+            <li>Impostazioni del telefono › App › Immich › Batteria: <b>Senza restrizioni</b>, altrimenti Android lo addormenta.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="scheda">
+        <h3>Famiglia</h3>
+        <p>Ogni persona ha il suo account: in Immich, <b>Amministrazione › Utenti › Crea utente</b>. Poi sul suo telefono ripete i passi qui sopra con il proprio account.</p>
+        <p class="secondario piccolo">Finché le foto sono su un solo HD non cancellarle dal telefono: prima serve una seconda copia.</p>
+      </div>
+      <div class="riga"><button class="pulsante primario" id="telefono-fatto">Fatto</button></div>
+    </section>
+
+    <section class="vista" id="vista-pannello">
+      <h2>Pannello</h2>
+      <div class="colonne2">
+        <div class="scheda">
+          <h3>Galleria</h3>
+          <p class="stato-grande" id="pan-stato"></p>
+          <p class="secondario" id="pan-indirizzi"></p>
+          <div class="riga">
+            <button class="pulsante primario" id="pan-avvia">Accendi</button>
+            <button class="pulsante" id="pan-ferma">Spegni</button>
+            <a class="pulsante" id="pan-apri" target="_blank" rel="noopener">Apri Immich</a>
+          </div>
+        </div>
+        <div class="scheda">
+          <h3>Staccare l'HD</h3>
+          <p class="secondario">Salva sull'HD il database e le anteprime nuove, spegne la galleria ed espelle il disco come "Rimozione sicura".</p>
+          <button class="pulsante primario grande" id="pan-stacca">Stacca in sicurezza</button>
+        </div>
+      </div>
+      <div class="colonne2">
+        <div class="scheda">
+          <h3>Copia del database sull'HD</h3>
+          <p id="pan-copia"></p>
+          <p class="secondario piccolo">Si fa da sola dopo i backup del telefono (quando hanno finito da 15 minuti) e quando stacchi in sicurezza.</p>
+          <button class="pulsante" id="pan-salva">Salva adesso</button>
+        </div>
+        <div class="scheda">
+          <h3>Su questo PC</h3>
+          <label class="interruttore"><input type="checkbox" id="pan-avvio-auto"> Avvia la galleria da sola quando entro in Windows</label>
+          <p class="secondario piccolo">Il launcher parte senza aprire nulla, aspetta l'HD e accende la galleria quando c'è.</p>
+          <p class="piccolo" id="pan-rete"></p>
+          <p class="piccolo" id="pan-volti"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="vista" id="vista-diagnosi">
+      <h2>Diagnosi</h2>
+      <div id="diag-problemi"></div>
+      <div class="scheda">
+        <h3>Contenitori della galleria</h3>
+        <table class="tabella" id="diag-contenitori"></table>
+      </div>
+      <div class="scheda">
+        <h3>Rapporto</h3>
+        <p class="secondario">Salva sull'HD un riepilogo senza password (controlli, errori, ultime righe dei programmi), da mostrare a chi ti aiuta o a una sessione Claude.</p>
+        <button class="pulsante" id="diag-rapporto">Scrivi il rapporto</button>
+        <p class="piccolo" id="diag-rapporto-esito"></p>
+      </div>
+      <div class="scheda">
+        <h3>Registro</h3>
+        <pre class="registro" id="diag-registro"></pre>
+      </div>
+      <p class="secondario piccolo">Versione del launcher: <span id="diag-versione"></span></p>
+    </section>
+  </main>
+</div>
+
+<div class="operazione nascosto" id="operazione" role="status" aria-live="polite">
+  <div class="riga"><span class="girella" id="op-girella"></span><b id="op-nome"></b></div>
+  <ol id="op-passi"></ol>
+  <div class="errore nascosto" id="op-errore"></div>
+  <div class="riga nascosto" id="op-azioni" style="margin-top:10px"></div>
+</div>
+
+<script src="/web/grafico.js"></script>
+<script src="/web/app.js"></script>
+</body>
+</html>

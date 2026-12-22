@@ -1,0 +1,25 @@
+CLOUD GALLERY - la galleria di foto e video che viaggia con questo HD
+====================================================================
+
+Per accenderla su un PC:
+  Windows: doppio clic su "Avvia Galleria.exe".
+  Linux:   doppio clic su "Avvia Galleria (Linux)". La prima volta può servire
+           tasto destro, Proprietà, "Consenti l'esecuzione come programma".
+
+Si apre una pagina nel browser, visibile solo da quel PC. La pagina:
+  1. controlla che il PC possa fare da galleria, senza cambiare nulla;
+  2. ti fa scegliere la rete di casa (Windows chiede il permesso);
+  3. mostra cartelle, spazio occupato e una linea del tempo;
+  4. accende Immich e spiega cosa fare sul telefono, con dei QR.
+
+Prima di staccare l'HD: nella pagina, Pannello, "Stacca in sicurezza".
+Salva sull'HD l'ultima versione della galleria, così il prossimo PC
+riparte da lì, e poi espelle il disco come "Rimozione sicura".
+
+Cosa c'è su questo HD:
+  immich\           le foto e i video arrivati dal telefono (originali)
+  _cloud-gallery\   impostazioni, copie della galleria e registro (nascosta)
+Non modificare a mano i file dentro queste due cartelle.
+
+Il launcher non formatta, non cancella foto e non tocca altri programmi.
+Se qualcosa non va: nella pagina, Diagnosi, "Scrivi il rapporto".

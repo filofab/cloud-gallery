@@ -26,6 +26,7 @@ Senza Claude: lancia `scripts/controlla.sh` e segui la guida del ruolo consiglia
 5. [Copie di sicurezza e ripristino](docs/5-backup-ripristino.md)
 6. [Analizzare un disco su un PC](docs/6-analisi-su-pc.md)
 7. [Il PC come galleria di casa](docs/7-pc-in-casa.md)
+8. [Il launcher sull'HD: la galleria su qualunque PC](docs/8-launcher.md)
 
 Macchine e dischi in uso: [MACCHINE.md](MACCHINE.md)
 

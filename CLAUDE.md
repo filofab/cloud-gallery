@@ -51,6 +51,7 @@ Di centrale ce n'è **una sola**: due Immich non si possono unire.
 | copie, verifica, disco rotto, ripristino | `docs/5-backup-ripristino.md` |
 | analizzare volti e mappa di un disco su un PC, portare il risultato sulla centrale | `docs/6-analisi-su-pc.md` |
 | usare il PC come galleria di casa, backup del telefono sulla Wi-Fi | `docs/7-pc-in-casa.md` |
+| accendere la galleria dall'HD su un altro PC, launcher, "Avvia Galleria" | `docs/8-launcher.md` |
 
 3. Alla fine di ogni installazione: `sudo scripts/claude-remoto.sh` (vedi sotto), poi aggiorna il diario.
 
@@ -78,6 +79,7 @@ Ogni macchina avvia da sola una sessione Claude Code in Remote Control, così la
 - `/srv/cloud/dischi/foto` disco principale (`telefono/` dal telefono, `nodi/` raccolte da altre macchine, `immich/` sulla centrale)
 - `/srv/cloud/dischi/copia` secondo disco; `/srv/cloud/dischi/veloce` SSD per database e anteprime
 - `/srv/cloud/archivi/<nome>` dischi con vecchie foto, in sola lettura
+- Sull'HD della galleria di casa: `Avvia Galleria.exe` e `_cloud-gallery\` (impostazioni, copie del database, registro). Il launcher va avviato dal terminale vero: l'app di Claude vede una copia separata di `%LOCALAPPDATA%` e del registro
 - Su un PC Windows: `pc/analizza.ps1`. Immich con nomi e porta propri (`cg_pc_*`, 2284): non toccare un eventuale altro Immich. Come galleria di casa le foto del telefono vanno in `D:\immich`
 - `/etc/cloud-gallery.conf` nome e ruolo; `/var/lib/cloud-gallery/` esito di copie e verifiche
 - Ogni notte: copia alle 03:00 (`cloud-copia.timer`), sulla centrale lettura dei dischi esterni alle 05:00 (`cloud-scansiona.timer`)

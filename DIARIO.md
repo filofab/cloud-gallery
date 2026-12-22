@@ -6,8 +6,8 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 Aggiornato il 22/12/2026.
 
-- **Disco da 1 TB** (WD Elements, NTFS): staccato dal Pi 3 e **di nuovo collegato al PC** come `D:`. Windows lo segna "da controllare", perché è stato staccato dal Pi senza smontarlo. Nessun file è cambiato tranne la cartella vuota `telefono`. Riparato il 22/12 con `chkdsk D: /spotfix`: ora `chkdsk D: /scan` non trova problemi. Esiste `D:\immich` con quattro cartelle vuote.
-- **PC = galleria di casa** (`docs/7-pc-in-casa.md`): script pronti e provati con una cartella finta. Configurazione già puntata su `D:\immich`, che però non esiste ancora. Immich è fermo. `casa-admin.ps1` è fatto: Wi-Fi privata, firewall aperto solo alle reti private, sorveglianza attiva (aspetta il disco).
+- **Disco da 1 TB** (WD Elements, NTFS): staccato dal Pi 3 e **di nuovo collegato al PC** come `D:`. Riparato il 22/12 con `chkdsk D: /spotfix`: ora `chkdsk D: /scan` non trova problemi e Windows lo segna sano. 404 GB liberi.
+- **PC = galleria di casa** (`docs/7-pc-in-casa.md`): **Immich acceso** dal 22/12, con le foto nuove in `D:\immich`. Risponde sul PC; dal telefono non è ancora stato provato. Wi-Fi privata, firewall aperto solo alle reti private, sorveglianza attiva.
 - **Risultato dell'analisi**: anche nei volumi Docker del PC, e salvato in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018`. **Non cancellarlo.** Video da leggere: 1.134 su 1.170.
 - **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
@@ -16,12 +16,10 @@ Aggiornato il 22/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | riavviare il PC: Docker e WSL bloccati dopo `chkdsk` | persona | PC |
-| 2 | `pc\analizza.ps1 casa`: crea `D:\immich` e accende Immich | Claude | PC |
-| 3 | app Immich sul telefono con l'indirizzo Wi-Fi del PC, primo backup e controllo che i file arrivino su `D:\immich` | persona, Claude | telefono, PC |
-| 4 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
-| 5 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
-| 6 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare) | tutti | pi5 |
+| 1 | app Immich sul telefono con l'indirizzo Wi-Fi del PC, primo backup e controllo che i file arrivino su `D:\immich` | persona, Claude | telefono, PC |
+| 2 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
+| 3 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
+| 4 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -52,6 +50,8 @@ Aggiornato il 22/12/2026.
 - **Docker Desktop sul PC** si blocca se resta un file di collegamento rovinato in `%LOCALAPPDATA%\Docker\run`: `pc\sblocca-docker.ps1` lo sistema, e la sorveglianza lo usa da sola. Avviato dall'app Claude, Docker vede una copia separata di quella cartella: va acceso dal terminale vero.
 - Sul PC WSL è in modalità `mirrored`: la porta di Immich si apre con una regola del firewall di Hyper-V, quella normale non basta.
 - **`chkdsk /spotfix` stacca il disco a forza**: Docker Desktop e WSL restano bloccati (`mkdir /run/desktop/mnt/host/d: file exists`, poi neanche `wsl -l -v` risponde). Serve riavviare il PC.
+- **Dal PC stesso** l'indirizzo Wi-Fi e quello Tailscale di Immich non rispondono mai (WSL `mirrored`): dal PC si usa `localhost`, la prova va fatta dal telefono.
+- Dopo il riavvio Docker Desktop può non partire da solo: la sorveglianza lo riaccende dopo 5 minuti.
 - **Sul PC il modello di cartelle di Immich era già impostato** su anno/mese/giorno: va lasciato così.
 
 **Mai provato dal vero**: l'invio dal telefono, dischi exFAT, la sessione remota a ogni accensione.
@@ -64,6 +64,7 @@ Aggiornato il 22/12/2026.
 - **`casa-admin.ps1`** lanciato dalla persona: Wi-Fi di casa privata, regola del firewall per la porta 2284, attività "Cloud Gallery" in esecuzione. Raggiungibilità dal telefono non ancora provata.
 - **`chkdsk D: /spotfix`**: errore corretto, il nuovo `/scan` non trova problemi. Nessun file delle foto cambiato negli ultimi due giorni.
 - **`analizza.ps1 casa` non riuscito**: dopo il distacco forzato Docker non vede più D: e poi si blocca anche WSL. Corretto negli script il controllo di Docker, che lo credeva acceso anche quando rispondeva con un errore. Serve riavviare il PC.
+- **PC riavviato**: la sorveglianza è partita da sola, Docker Desktop no (acceso con `sblocca-docker.ps1`). **`analizza.ps1 casa` riuscito**: `D:\immich` contiene i file `.immich` e la copia del database, Immich risponde su `localhost:2284` e il disco con le vecchie foto resta in sola lettura. Da Wi-Fi e Tailscale non si può provare dal PC stesso, e il Pi 3 è spento: manca la prova dal telefono. I 21 GB in più visti da `chkdsk` erano temporanei: di nuovo 404 GB liberi.
 
 ### 21/12/2026
 

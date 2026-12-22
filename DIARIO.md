@@ -4,10 +4,10 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 ## Adesso
 
-Aggiornato il 21/12/2026.
+Aggiornato il 22/12/2026.
 
-- **Disco da 1 TB** (WD Elements, NTFS): staccato dal Pi 3 e **di nuovo collegato al PC** come `D:`. Windows lo segna "da controllare", perché è stato staccato dal Pi senza smontarlo. Nessun file è cambiato tranne la cartella vuota `telefono`. **Non scriverci finché `chkdsk D: /scan` non dice che è a posto.**
-- **PC = galleria di casa** (`docs/7-pc-in-casa.md`): script pronti e provati con una cartella finta. Configurazione già puntata su `D:\immich`, che però non esiste ancora. Immich è fermo e la sorveglianza non è ancora installata.
+- **Disco da 1 TB** (WD Elements, NTFS): staccato dal Pi 3 e **di nuovo collegato al PC** come `D:`. Windows lo segna "da controllare", perché è stato staccato dal Pi senza smontarlo. Nessun file è cambiato tranne la cartella vuota `telefono`. `chkdsk D: /scan` (22/12) ha trovato un permesso rovinato nei dati di servizio di NTFS, nessun settore danneggiato: serve `chkdsk D: /spotfix`. **Non scriverci prima.**
+- **PC = galleria di casa** (`docs/7-pc-in-casa.md`): script pronti e provati con una cartella finta. Configurazione già puntata su `D:\immich`, che però non esiste ancora. Immich è fermo. `casa-admin.ps1` è fatto: Wi-Fi privata, firewall aperto solo alle reti private, sorveglianza attiva (aspetta il disco).
 - **Risultato dell'analisi**: anche nei volumi Docker del PC, e salvato in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018`. **Non cancellarlo.** Video da leggere: 1.134 su 1.170.
 - **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
@@ -16,13 +16,12 @@ Aggiornato il 21/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | `chkdsk D: /scan` in PowerShell come amministratore | persona | PC |
-| 2 | `pc\analizza.ps1 casa`: crea `D:\immich` e apre Immich alla rete | Claude | PC |
-| 3 | `pc\casa-admin.ps1` come amministratore: rete privata, firewall, avvio automatico | persona | PC |
-| 4 | app Immich sul telefono con l'indirizzo Wi-Fi del PC, primo backup e controllo che i file arrivino su `D:\immich` | persona, Claude | telefono, PC |
-| 5 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
-| 6 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
-| 7 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare) | tutti | pi5 |
+| 1 | `chkdsk D: /spotfix` come amministratore, poi di nuovo `chkdsk D: /scan` | persona | PC |
+| 2 | `pc\analizza.ps1 casa`: crea `D:\immich` e accende Immich | Claude | PC |
+| 3 | app Immich sul telefono con l'indirizzo Wi-Fi del PC, primo backup e controllo che i file arrivino su `D:\immich` | persona, Claude | telefono, PC |
+| 4 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
+| 5 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
+| 6 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -57,6 +56,11 @@ Aggiornato il 21/12/2026.
 **Mai provato dal vero**: l'invio dal telefono, dischi exFAT, la sessione remota a ogni accensione.
 
 ## Attività svolte
+
+### 22/12/2026
+
+- **`chkdsk D: /scan`** sul PC: un descrittore di sicurezza rovinato in `$Secure`, 0 KB in settori danneggiati. Da riparare con `/spotfix` prima di scrivere sul disco.
+- **`casa-admin.ps1`** lanciato dalla persona: Wi-Fi di casa privata, regola del firewall per la porta 2284, attività "Cloud Gallery" in esecuzione. Raggiungibilità dal telefono non ancora provata.
 
 ### 21/12/2026
 

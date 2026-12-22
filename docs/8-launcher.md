@@ -32,7 +32,7 @@ Usa sempre **Pannello, "Stacca in sicurezza"**. Il launcher:
 Se Windows rifiuta di espellerlo, la pagina lo dice e Immich resta spento finché non lo ricolleghi o premi Accendi. In ordine:
 1. chiudi finestre e programmi aperti sull'HD e riprova;
 2. premi "Spegni Docker Desktop" e riprova;
-3. lancia `pc\stacca-hd.ps1`: dice chi sta usando l'HD. Se è solo Windows (per esempio un driver di antivirus o di copie disco), con il tuo permesso chiude il disco come fa `chkdsk` e lo espelle;
+3. lancia `pc\stacca-hd.ps1`: dice chi sta usando l'HD. Se non è un programma ma Windows stesso, con il tuo permesso chiude il disco e lo espelle. Se Windows rifiuta ancora, lo mette fuori linea fino al prossimo collegamento: nessuno può più scriverci e il cavo si può staccare;
 4. in alternativa salva i lavori aperti, spegni del tutto il PC con `shutdown /s /t 0` e stacca il cavo a PC spento. Con l'avvio rapido attivo, il normale "Arresta il sistema" non chiude davvero Windows.
 
 Se stacchi il cavo senza farlo, l'HD non ha le foto arrivate dopo l'ultima copia del database. L'app del telefono se ne accorge e le rimanda.

@@ -1,7 +1,9 @@
 ﻿# Stacca l'HD della galleria quando "Stacca in sicurezza" risponde che è ancora in uso, ma nessun programma lo usa:
-# a volte lo tiene aperto Windows stesso, per conto di un driver (antivirus, copie disco).
+# a volte Windows stesso conserva un riferimento al disco.
 # Scrive sull'HD ciò che è ancora in memoria, chiude il volume come fa chkdsk e chiede a Windows di espellerlo.
-# Non cancella e non cambia nessun file. Se un programma sta usando l'HD si ferma e dice quale.
+# Se Windows rifiuta ancora, mette il disco fuori linea fino al prossimo collegamento: nessuno può più scriverci,
+# quindi il cavo si può staccare. Non cancella e non cambia nessun file.
+# Se un programma sta usando l'HD si ferma e dice quale.
 #
 #   .\pc\stacca-hd.ps1          controlla, chiede il permesso di Windows e stacca
 #   .\pc\stacca-hd.ps1 -Prova   solo i controlli, senza toccare il disco
@@ -14,7 +16,7 @@ $registro = Join-Path $PSScriptRoot 'stacca-hd.log'
 
 $codice = @'
 using System; using System.Collections.Generic; using System.ComponentModel; using System.Diagnostics; using System.IO;
-using System.Runtime.InteropServices; using System.Threading; using Microsoft.Win32.SafeHandles;
+using System.Runtime.InteropServices; using System.Text; using System.Threading; using Microsoft.Win32.SafeHandles;
 
 public static class StaccaHD {
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -22,19 +24,14 @@ public static class StaccaHD {
   [DllImport("kernel32.dll", SetLastError = true)] static extern bool FlushFileBuffers(SafeFileHandle h);
   [DllImport("kernel32.dll", SetLastError = true)]
   static extern bool DeviceIoControl(SafeFileHandle h, uint codice, IntPtr ing, int lIng, IntPtr usc, int lUsc, out int resi, IntPtr sovr);
-  [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
-  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
   [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint dev, string id, uint opz);
   [DllImport("cfgmgr32.dll")] static extern int CM_Get_Parent(out uint padre, uint dev, uint opz);
   [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Request_Device_EjectW(uint dev, out uint veto, [In, Out] char[] nome, int lung, uint opz);
-  [StructLayout(LayoutKind.Sequential)] struct IOSB { public IntPtr Stato; public IntPtr Info; }
-  [DllImport("ntdll.dll")] static extern int NtQueryInformationFile(SafeFileHandle h, out IOSB io, IntPtr buf, int len, int classe);
-  [StructLayout(LayoutKind.Sequential, Pack = 4)] struct TP { public uint N; public long Luid; public uint Attr; }
-  [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(IntPtr p, uint a, out IntPtr t);
-  [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool LookupPrivilegeValueW(string s, string n, out long luid);
-  [DllImport("advapi32.dll", SetLastError = true)] static extern bool AdjustTokenPrivileges(IntPtr t, bool tutti, ref TP tp, int l, IntPtr a, IntPtr b);
 
   static string Errore() { return new Win32Exception(Marshal.GetLastWin32Error()).Message; }
+  static SafeFileHandle Apri(string nome) { return CreateFileW(nome, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero); }
+  static bool Ordina(SafeFileHandle h, uint codice) { int n; return DeviceIoControl(h, codice, IntPtr.Zero, 0, IntPtr.Zero, 0, out n, IntPtr.Zero); }
+  static IntPtr Zeri(int n) { IntPtr b = Marshal.AllocHGlobal(n); for (int i = 0; i < n; i++) Marshal.WriteByte(b, i, 0); return b; }
 
   // Come "Rimozione sicura dell'hardware". Vuoto se riesce, altrimenti il motivo del rifiuto.
   public static string Espelli(string pnp) {
@@ -46,61 +43,143 @@ public static class StaccaHD {
     return r == 0 && veto == 0 ? "" : "Windows rifiuta (codice " + r + ", veto " + veto + ", " + new string(nome).Split('\0')[0] + ")";
   }
 
-  // Scrive i dati rimasti in memoria e chiude il volume. Con il volume bloccato per noi se possibile, altrimenti comunque.
-  static string Chiudi(string volume, List<string> note) {
-    using (var h = CreateFileW(volume, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero)) {
-      if (h.IsInvalid) return "non posso aprire il volume: " + Errore();
-      if (!FlushFileBuffers(h)) return "non riesco a scrivere i dati rimasti in memoria: " + Errore();
-      int n; bool bloccato = false;
-      for (int i = 0; i < 8 && !bloccato; i++) { bloccato = DeviceIoControl(h, 0x00090018, IntPtr.Zero, 0, IntPtr.Zero, 0, out n, IntPtr.Zero); if (!bloccato) Thread.Sleep(250); }
-      if (!DeviceIoControl(h, 0x00090020, IntPtr.Zero, 0, IntPtr.Zero, 0, out n, IntPtr.Zero)) return "Windows non chiude il volume: " + Errore();
-      note.Add(bloccato ? "volume chiuso" : "volume chiuso anche se Windows lo teneva aperto");
-    }
-    return "";
+  // Scrive i dati rimasti in memoria e chiude il volume. Se non è libero lo chiude solo quando "comunque" è vero, come fa chkdsk.
+  static string Chiudi(SafeFileHandle h, bool comunque, List<string> note) {
+    if (h.IsInvalid) return "non posso aprire il volume: " + Errore();
+    if (!FlushFileBuffers(h)) return "non riesco a scrivere i dati rimasti in memoria: " + Errore();
+    bool libero = false;
+    for (int i = 0; i < 8 && !libero; i++) { libero = Ordina(h, 0x00090018); if (!libero) Thread.Sleep(250); }
+    if (!libero && !comunque) return "ci sono ancora file aperti e Windows non dice chi li usa";
+    if (!Ordina(h, 0x00090020)) return "Windows non chiude il volume: " + Errore();
+    note.Add(libero ? "volume libero e chiuso" : "volume chiuso anche se Windows lo teneva aperto"); return "";
   }
 
-  public static string Stacca(string volume, string pnp, List<string> note) {
-    string e = "";
-    for (int giro = 1; giro <= 3; giro++) {
-      e = Chiudi(volume, note); if (e != "") return e;
-      e = Espelli(pnp); if (e == "") return "";
-      note.Add("giro " + giro + ": " + e); Thread.Sleep(700);
-    }
-    return e;
+  // Il disco che contiene il volume, chiesto al volume stesso: -1 se non è uno solo.
+  static int DiscoDi(SafeFileHandle h) {
+    IntPtr b = Zeri(256); int n;
+    try { return DeviceIoControl(h, 0x00560000, IntPtr.Zero, 0, b, 256, out n, IntPtr.Zero) && Marshal.ReadInt32(b) == 1 ? Marshal.ReadInt32(b, 8) : -1; }
+    finally { Marshal.FreeHGlobal(b); }
   }
 
-  // Solo per capire la causa: quali file di servizio dell'HD sono aperti, e da quali processi (4 = Windows).
-  static void Guarda(string p, List<string> o, bool diErrore) {
-    using (var h = CreateFileW(p, 0x80, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero)) {
-      if (h.IsInvalid) { if (diErrore) o.Add(p + ": non apribile (" + Marshal.GetLastWin32Error() + ")"); return; }
-      IntPtr b = Marshal.AllocHGlobal(65536);
+  // Fuori linea: Windows non può più leggere né scrivere il disco. Non è permanente: ricollegandolo torna normale.
+  static string FuoriLinea(int disco, bool fuori) {
+    using (var h = Apri(@"\\.\PhysicalDrive" + disco)) {
+      if (h.IsInvalid) return "non posso aprire il disco: " + Errore();
+      IntPtr b = Zeri(40); int n;
       try {
-        IOSB io; if (NtQueryInformationFile(h, out io, b, 65536, 47) != 0) return;
-        int n = Marshal.ReadInt32(b), io_ = Process.GetCurrentProcess().Id; string chi = "";
-        for (int i = 0; i < n; i++) { long id = Marshal.ReadIntPtr(b, IntPtr.Size + i * IntPtr.Size).ToInt64(); if (id != io_) chi += " " + id; }
-        if (chi != "") o.Add(p + " aperto da" + chi);
+        Marshal.WriteInt32(b, 0, 40); Marshal.WriteInt64(b, 8, fuori ? 1 : 0); Marshal.WriteInt64(b, 16, 1);   // byte 4 = 0: non permanente
+        return DeviceIoControl(h, 0x0007C0F4, b, 40, IntPtr.Zero, 0, out n, IntPtr.Zero) ? "" : "Windows non mette il disco fuori linea: " + Errore();
       } finally { Marshal.FreeHGlobal(b); }
     }
   }
-  public static string[] Aperti(string radice, int secondi) {
-    var o = new List<string>(); IntPtr t; long luid;
-    if (OpenProcessToken(GetCurrentProcess(), 0x28, out t)) {
-      if (LookupPrivilegeValueW(null, "SeBackupPrivilege", out luid)) { var tp = new TP { N = 1, Luid = luid, Attr = 2 }; AdjustTokenPrivileges(t, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero); }
-      CloseHandle(t);
+  static bool EFuoriLinea(int disco) {
+    using (var h = CreateFileW(@"\\.\PhysicalDrive" + disco, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero)) {
+      if (h.IsInvalid) return false; IntPtr b = Zeri(16); int n;
+      try { return DeviceIoControl(h, 0x000700F0, IntPtr.Zero, 0, b, 16, out n, IntPtr.Zero) && (Marshal.ReadInt64(b, 8) & 1) == 1; } finally { Marshal.FreeHGlobal(b); }
     }
-    foreach (string f in new[] { @"$Extend\$RmMetadata\$TxfLog\$TxfLog.blf", @"$Extend\$RmMetadata\$Repair", @"$Extend\$UsnJrnl" }) Guarda(radice + f, o, true);
-    var orologio = Stopwatch.StartNew(); var coda = new Queue<string>(); coda.Enqueue(radice + "System Volume Information"); int visti = 0;
-    while (coda.Count > 0 && orologio.Elapsed.TotalSeconds < secondi) {
-      string d = coda.Dequeue();
+  }
+  // Ferma il motore (comando standard dei dischi), così togliendo il cavo le testine sono già a posto.
+  static string FermaMotore(int disco) {
+    using (var h = Apri(@"\\.\PhysicalDrive" + disco)) {
+      if (h.IsInvalid) return "motore non fermato: " + Errore(); IntPtr b = Zeri(56); int n;
       try {
-        foreach (var f in new DirectoryInfo(d).EnumerateFileSystemInfos()) {
-          if (orologio.Elapsed.TotalSeconds >= secondi) break;
-          visti++; Guarda(f.FullName, o, false);
-          if ((f.Attributes & FileAttributes.Directory) != 0 && (f.Attributes & FileAttributes.ReparsePoint) == 0) coda.Enqueue(f.FullName);
-        }
-      } catch (Exception e) { o.Add(d + ": " + e.GetType().Name); }
+        Marshal.WriteInt16(b, 0, 56); Marshal.WriteByte(b, 6, 6); Marshal.WriteByte(b, 8, 2); Marshal.WriteInt32(b, 16, 20); Marshal.WriteByte(b, 36, 0x1B);
+        if (!DeviceIoControl(h, 0x0004D004, b, 56, b, 56, out n, IntPtr.Zero)) return "motore non fermato: " + Errore();
+        return Marshal.ReadByte(b, 2) == 0 ? "motore fermo" : "il disco non accetta lo spegnimento del motore";
+      } finally { Marshal.FreeHGlobal(b); }
     }
-    o.Add(visti + " file di servizio guardati"); return o.ToArray();
+  }
+
+  // "ESPULSO", "FUORI LINEA" (si può staccare in tutti e due i casi) oppure il motivo per cui non si può.
+  public static string Stacca(string lettera, string pnp, int disco, bool comunque, List<string> note) {
+    string volume = @"\\.\" + lettera + ":", e, r = null; Thread t; bool finito;
+    using (var h = Apri(volume)) { e = Chiudi(h, comunque, note); } if (e != "") return e;
+    e = Espelli(pnp); if (e == "") return "ESPULSO"; note.Add("dopo la chiusura: " + e);
+
+    using (var h = Apri(volume)) {
+      e = Chiudi(h, comunque, note); if (e != "") return e;
+      if (DiscoDi(h) != disco) return "il disco non corrisponde: non lo tocco";
+      t = new Thread(() => { r = FuoriLinea(disco, true); }); t.IsBackground = true; t.Start(); finito = t.Join(10000);   // il volume resta nostro finché il disco non è fuori linea
+    }
+    if (!finito && !t.Join(10000)) return "Windows non risponde alla richiesta di mettere il disco fuori linea";
+    bool fuori = false;
+    for (int i = 0; r == "" && i < 24 && !fuori; i++) { fuori = EFuoriLinea(disco) && !Directory.Exists(lettera + @":\"); if (!fuori) Thread.Sleep(250); }
+    if (!fuori) { FuoriLinea(disco, false); return r == "" ? "il disco non risulta fuori linea" : r; }
+    note.Add("disco fuori linea");
+    for (int giro = 1; giro <= 3; giro++) { e = Espelli(pnp); if (e == "") return "ESPULSO"; note.Add("fuori linea, giro " + giro + ": " + e); Thread.Sleep(700); }
+    note.Add(FermaMotore(disco)); return EFuoriLinea(disco) ? "FUORI LINEA" : "il disco non risulta più fuori linea";
+  }
+
+  // ---------- solo per capire la causa: chi conserva un riferimento all'HD senza avere file aperti ----------
+  [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+  [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool i, int p);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  [DllImport("kernel32.dll")] static extern bool GetProcessTimes(IntPtr h, out long c, out long f, out long k, out long u);
+  [DllImport("kernel32.dll")] static extern bool DuplicateHandle(IntPtr sp, IntPtr sh, IntPtr dp, out IntPtr dh, uint a, bool i, uint o);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int QueryDosDeviceW(string n, StringBuilder b, int l);
+  [DllImport("ntdll.dll")] static extern int NtQuerySystemInformation(int c, IntPtr b, int l, out int r);
+  [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr p, int c, IntPtr b, int l, out int r);
+  [DllImport("psapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern uint GetMappedFileNameW(IntPtr p, IntPtr a, StringBuilder n, uint s);
+  [StructLayout(LayoutKind.Sequential)] struct MBI { public IntPtr Base; public IntPtr BaseBlocco; public uint Prot0; public uint x; public IntPtr Lung; public uint Stato; public uint Prot; public uint Tipo; public uint y; }
+  [DllImport("kernel32.dll")] static extern IntPtr VirtualQueryEx(IntPtr p, IntPtr a, out MBI m, IntPtr l);
+  [StructLayout(LayoutKind.Sequential)] struct RIF { public IntPtr Ogg; public IntPtr Pid; public IntPtr Val; public uint Acc; public ushort Bt; public ushort Tipo; public uint Attr; public uint Ris; }
+  [StructLayout(LayoutKind.Sequential, Pack = 4)] struct TP { public uint N; public long Luid; public uint Attr; }
+  [DllImport("advapi32.dll")] static extern bool OpenProcessToken(IntPtr p, uint a, out IntPtr t);
+  [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] static extern bool LookupPrivilegeValueW(string s, string n, out long luid);
+  [DllImport("advapi32.dll")] static extern bool AdjustTokenPrivileges(IntPtr t, bool tutti, ref TP tp, int l, IntPtr a, IntPtr b);
+
+  static string Nome(long pid) { try { return Process.GetProcessById((int)pid).ProcessName + " (" + pid + ")"; } catch { return "PID " + pid; } }
+  static string Programma(IntPtr h) {
+    IntPtr b = Marshal.AllocHGlobal(4096); int r;
+    try { if (NtQueryInformationProcess(h, 27, b, 4096, out r) != 0) return ""; int l = Marshal.ReadInt16(b); return l == 0 ? "" : Marshal.PtrToStringUni(Marshal.ReadIntPtr(b, IntPtr.Size), l / 2); }
+    finally { Marshal.FreeHGlobal(b); }
+  }
+  static void Cerca(string lettera, List<string> o) {
+    IntPtr tk; long luid;
+    if (OpenProcessToken(GetCurrentProcess(), 0x28, out tk)) { if (LookupPrivilegeValueW(null, "SeDebugPrivilege", out luid)) { var tp = new TP { N = 1, Luid = luid, Attr = 2 }; AdjustTokenPrivileges(tk, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero); } CloseHandle(tk); }
+    var sb = new StringBuilder(512); if (QueryDosDeviceW(lettera + ":", sb, 512) == 0) { o.Add("disco " + lettera + ": non trovato"); return; } string disp = sb.ToString() + @"\"; int io = Process.GetCurrentProcess().Id, r, s; o.Add("dispositivo " + sb);
+    // 1. programmi chiusi, partiti dall'HD, di cui qualcuno conserva ancora un riferimento
+    IntPtr mio = OpenProcess(0x1000, false, io); int len = 1 << 24; IntPtr buf = Marshal.AllocHGlobal(len);
+    while ((s = NtQuerySystemInformation(64, buf, len, out r)) == unchecked((int)0xC0000004)) { Marshal.FreeHGlobal(buf); len = Math.Max(len * 2, r + 65536); buf = Marshal.AllocHGlobal(len); }
+    if (s == 0) {
+      long n = Marshal.ReadIntPtr(buf).ToInt64(); int sz = Marshal.SizeOf(typeof(RIF)); ushort tipo = 0; var tutti = new List<RIF>();
+      for (long i = 0; i < n; i++) { var x = (RIF)Marshal.PtrToStructure(new IntPtr(buf.ToInt64() + 2 * IntPtr.Size + i * sz), typeof(RIF)); if (x.Pid.ToInt64() == io && x.Val == mio) tipo = x.Tipo; tutti.Add(x); }
+      var aperti = new Dictionary<long, IntPtr>(); var chiusi = new Dictionary<string, int>(); var negati = new List<string>(); int guardati = 0;
+      foreach (var x in tutti) {
+        long pid = x.Pid.ToInt64(); if (x.Tipo != tipo || pid == io) continue; IntPtr ph, d;
+        if (!aperti.TryGetValue(pid, out ph)) { ph = OpenProcess(0x40, false, (int)pid); aperti[pid] = ph; if (ph == IntPtr.Zero) negati.Add(Nome(pid)); }
+        if (ph == IntPtr.Zero || !DuplicateHandle(ph, x.Val, GetCurrentProcess(), out d, 0x1000, false, 0)) continue;
+        try {
+          long c, f, k, u; guardati++; if (!GetProcessTimes(d, out c, out f, out k, out u)) continue; string nm = Programma(d);
+          if (nm.StartsWith(disp, StringComparison.OrdinalIgnoreCase) || nm.IndexOf("Avvia Galleria", StringComparison.OrdinalIgnoreCase) >= 0) o.Add("TROVATO: " + nm + (f != 0 ? ", chiuso alle " + DateTime.FromFileTime(f).ToString("HH:mm:ss") : ", ancora acceso") + ", tenuto da " + Nome(pid));
+          else if (f != 0) { int q; chiusi.TryGetValue(Nome(pid), out q); chiusi[Nome(pid)] = q + 1; }
+        } finally { CloseHandle(d); }
+      }
+      foreach (var ph in aperti.Values) if (ph != IntPtr.Zero) CloseHandle(ph);
+      var riga = new List<string>(); foreach (var kv in chiusi) riga.Add(kv.Key + " " + kv.Value);
+      o.Add("riferimenti a processi: " + guardati + "; processi chiusi conservati da: " + string.Join(", ", riga.ToArray())); o.Add("non leggibili: " + string.Join(", ", negati.ToArray()));
+    }
+    Marshal.FreeHGlobal(buf); CloseHandle(mio);
+    // 2. file dell'HD caricati in memoria da un programma
+    int visti = 0;
+    foreach (var p in Process.GetProcesses()) {
+      IntPtr ph = OpenProcess(0x410, false, p.Id); if (ph == IntPtr.Zero) continue; visti++; long a = 0; MBI m; var gia = new HashSet<string>();
+      while (VirtualQueryEx(ph, new IntPtr(a), out m, new IntPtr(Marshal.SizeOf(typeof(MBI)))) != IntPtr.Zero) {
+        if (m.Stato == 0x1000 && (m.Tipo == 0x40000 || m.Tipo == 0x1000000) && m.Base == m.BaseBlocco) {
+          var nb = new StringBuilder(1024); string q = null;
+          if (GetMappedFileNameW(ph, m.Base, nb, 1024) > 0) { if (nb.ToString().StartsWith(disp, StringComparison.OrdinalIgnoreCase)) q = nb.ToString(); }
+          else { int err = Marshal.GetLastWin32Error(); if (err != 1006 && err != 998 && err != 5) q = "file senza nome, errore " + err; }
+          if (q != null && gia.Add(q)) o.Add("IN MEMORIA: " + q + ", in " + Nome(p.Id));
+        }
+        long dopo = m.Base.ToInt64() + m.Lung.ToInt64(); if (dopo <= a) break; a = dopo;
+      }
+      CloseHandle(ph);
+    }
+    o.Add("memoria guardata in " + visti + " programmi");
+  }
+  public static string[] Causa(string lettera) {
+    var o = new List<string>(); var t = new Thread(() => { try { Cerca(lettera, o); } catch (Exception e) { o.Add("ricerca interrotta: " + e.Message); } }); t.IsBackground = true; t.Start();
+    if (!t.Join(20000)) return new[] { "ricerca della causa troppo lenta: saltata" }; return o.ToArray();
   }
 }
 '@
@@ -119,7 +198,7 @@ function Trova-HD([string]$scelto) {
     $d = Get-Partition -DriveLetter $l | Get-Disk
     if ("$($d.BusType)" -ne 'USB' -or $d.IsBoot -or $d.IsSystem) { throw "${l}: non è un disco USB esterno, non lo tocco" }
     $w = Get-CimInstance Win32_DiskDrive -Filter "Index=$($d.Number)"
-    [pscustomobject]@{ Lettera = $l; Nome = $d.FriendlyName; GB = [math]::Round($d.Size / 1GB); PNP = $w.PNPDeviceID }
+    [pscustomobject]@{ Lettera = $l; Nome = $d.FriendlyName; GB = [math]::Round($d.Size / 1GB); PNP = $w.PNPDeviceID; Numero = [int]$d.Number }
 }
 
 # Con Docker o WSL accesi chiudere il volume li blocca fino al riavvio del PC: prima vanno spenti.
@@ -138,29 +217,28 @@ function Chi-Blocca([datetime]$da, [string]$pnp, [datetime]$fino = [datetime]::M
     } | Sort-Object -Unique
 }
 
-# La parte che chiede il permesso di Windows. Risponde vuoto se l'HD si può staccare, altrimenti il motivo.
+# La parte che chiede il permesso di Windows. Risponde "ESPULSO" o "FUORI LINEA" se il cavo si può staccare, altrimenti il motivo.
 function Stacca-HD($hd) {
     Add-Type -TypeDefinition $codice
     $inizio = Get-Date
     $e = [StaccaHD]::Espelli($hd.PNP)
-    if (-not $e) { return '' }
+    if (-not $e) { return 'ESPULSO' }
     Scrivi "tentativo normale: $e"
     $chi = @()
-    for ($i = 0; $i -lt 8 -and $chi.Count -eq 0; $i++) { Start-Sleep -Milliseconds 400; $chi = @(Chi-Blocca $inizio.AddSeconds(-1) $hd.PNP) }
-    Scrivi "lo tiene aperto: $($chi -join ', ')"
-    if ($chi.Count -eq 0) { return 'Windows non dice chi lo sta usando' }
+    for ($i = 0; $i -lt 6 -and $chi.Count -eq 0; $i++) { Start-Sleep -Milliseconds 400; $chi = @(Chi-Blocca $inizio.AddSeconds(-1) $hd.PNP) }
+    Scrivi "lo tiene aperto: $(if ($chi.Count) { $chi -join ', ' } else { 'nessun programma, secondo Windows' })"
     if ($chi -contains 'Docker') { return 'lo usa ancora Docker: premi "Spegni Docker Desktop" nella pagina del launcher e riprova' }
     $altri = @($chi | Where-Object { $_ -ne 'Windows' })
     if ($altri.Count) { return "lo sta usando $($altri -join ', '): chiudi e riprova" }
 
-    # solo Windows: annoto la causa (al massimo una decina di secondi), poi chiudo il volume e lo faccio espellere
+    # nessun programma: annoto la causa (pochi secondi), poi chiudo il volume e lo faccio espellere
     try {
-        [StaccaHD]::Aperti("$($hd.Lettera):\", 8) | ForEach-Object { Scrivi "  $_" }
-        Scrivi "  filtri: $((& fltmc.exe instances -v "$($hd.Lettera):" 2>&1 | ForEach-Object { ("$_" -split '\s+')[0] } | Where-Object { $_ -and $_ -notmatch '^-+$' }) -join ', ')"
-        Scrivi "  copie shadow: $(@(Get-CimInstance Win32_ShadowCopy -ErrorAction SilentlyContinue).Count), file aperti dalla rete: $(@(Get-SmbOpenFile -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$($hd.Lettera):*" }).Count)"
+        [StaccaHD]::Causa($hd.Lettera) | ForEach-Object { Scrivi "  $_" }
+        Get-CimInstance Win32_ShadowCopy -ErrorAction SilentlyContinue | ForEach-Object { Scrivi "  copia shadow di $($_.VolumeName) del $($_.InstallDate)" }
     } catch { Scrivi "  causa non trovata: $($_.Exception.Message)" }
     $note = New-Object 'System.Collections.Generic.List[string]'
-    $e = [StaccaHD]::Stacca("\\.\$($hd.Lettera):", $hd.PNP, $note)
+    # se Windows non dice chi lo usa, il volume si chiude solo se è davvero libero
+    $e = [StaccaHD]::Stacca($hd.Lettera, $hd.PNP, $hd.Numero, ($chi.Count -gt 0), $note)
     $note | ForEach-Object { Scrivi "  $_" }
     return $e
 }
@@ -169,8 +247,8 @@ $amministratore = ([Security.Principal.WindowsPrincipal][Security.Principal.Wind
 
 if ($Id) {   # seconda parte, già con il permesso di Windows: risponde solo nel registro
     try { $e = Stacca-HD (Trova-HD $Disco) } catch { $e = $_.Exception.Message }
-    if ($e) { Scrivi "ESITO $Id NO $e"; exit 1 }
-    Scrivi "ESITO $Id SI"; exit 0
+    if ($e -notin 'ESPULSO', 'FUORI LINEA') { Scrivi "ESITO $Id NO $e"; exit 1 }
+    Scrivi "ESITO $Id SI $e"; exit 0
 }
 
 try {

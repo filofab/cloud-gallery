@@ -19,7 +19,7 @@ Aggiornato il 22/12/2026.
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
 | 1 | staccare l'HD con `pc\stacca-hd.ps1`, ricollegarlo dopo due minuti; un'altra volta, un riavvio del PC. In tutti e due i casi Immich deve ripartire da solo | persona, Claude | PC |
-| 2 | correggere il launcher: dire chi usa l'HD, staccarlo anche quando lo tiene aperto solo Windows (come `pc\stacca-hd.ps1`), accorgersi di un HD staccato e ricollegato in meno di un minuto, pulsanti che a volte perdono il clic, testo che esce dal riquadro | Claude | PC |
+| 2 | correggere il launcher: aperto con doppio clic dall'HD ne tiene aperta la cartella e impedisce lo stacco; dire chi usa l'HD; staccarlo anche quando lo tiene aperto solo Windows (come `pc\stacca-hd.ps1`); accorgersi di un HD staccato e ricollegato in meno di un minuto; pulsanti che a volte perdono il clic; testo che esce dal riquadro | Claude | PC |
 | 3 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
 | 4 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
 | 5 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
@@ -57,7 +57,7 @@ Aggiornato il 22/12/2026.
 - **Dal PC stesso** l'indirizzo Wi-Fi e quello Tailscale di Immich non rispondono mai (WSL `mirrored`): dal PC si usa `localhost`, la prova va fatta dal telefono.
 - Dopo il riavvio Docker Desktop può non partire da solo: il launcher lo accende quando c'è l'HD.
 - **Se l'HD si collega con Docker già acceso, Docker non lo vede** ("bind source path does not exist"). Va riavviato Docker Desktop: il launcher se ne accorge e lo fa da solo, un paio di minuti.
-- **Su questo PC Windows non lascia espellere l'HD nemmeno con Immich e Docker spenti**: "System" tiene aperto un file, e aspettare non basta. Sospetto non confermato: il driver `EUDCPDC` di EaseUS, che si aggancia a ogni disco. **Non cancellare quel file a mano**: Windows potrebbe non ripartire. Per staccare: `pc\stacca-hd.ps1`, oppure PC spento del tutto con `shutdown /s /t 0`. Il normale "Arresta il sistema" non basta, perché l'avvio rapido è attivo.
+- **Il 22/12 Windows non ha lasciato espellere l'HD nemmeno con Immich e Docker spenti**: conserva un riferimento al disco, senza dire chi lo tiene. La causa è da trovare. Non è il driver di EaseUS, sospettato all'inizio: il 20/12 questo PC aveva espulso l'HD senza problemi. Per staccare: `pc\stacca-hd.ps1`, oppure PC spento del tutto con `shutdown /s /t 0`. Il normale "Arresta il sistema" non basta, perché l'avvio rapido è attivo.
 - Nel firewall di Windows ci sono due regole di nome `avvia-galleria.exe`, nate dalle prove con `launcher\dist`: solo reti private, non servono e si possono togliere (Windows chiede il permesso).
 - **Il 22/12 il PC si è spento di colpo** dopo le 9:03, senza arresto regolare (batteria, corrente o blocco: da capire). Il database si è recuperato da solo e i 792 file arrivati nell'ultima ora erano integri.
 - **Sul PC il modello di cartelle di Immich era già impostato** su anno/mese/giorno: va lasciato così.
@@ -88,7 +88,8 @@ Aggiornato il 22/12/2026.
 - **Rete di casa e vecchia attività confermate dalla persona** nella pagina, con il permesso di Windows. Controllato: attività tolta, Wi-Fi privata, porta 2284 aperta solo sulle reti private e bloccata sulle pubbliche, sia nel firewall di Windows sia in quello di WSL. `galleria.local` risponde sulla rete con l'indirizzo giusto.
 - **Telefono provato dalla persona**: `galleria.local` si apre. Il backup è ripreso da solo dopo il passaggio: 14 file nuovi tra le 23:12 e le 23:13.
 - **Primo stacco vero dell'HD non riuscito**: galleria salvata e riletta (9.094 foto, 1.774 video), ma Windows ha rifiutato più volte di espellere il disco. All'inizio lo tenevano aperto Docker e Windows, poi, spento Docker, solo Windows. Il messaggio del launcher ("richiesta non valida") nascondeva il motivo vero.
-- **Creato `pc/stacca-hd.ps1`**: dice chi usa l'HD e, se è solo Windows, scrive i dati rimasti in memoria, chiude il volume come fa `chkdsk` e lo fa espellere. Provati i controlli, i rifiuti e il riconoscimento di chi lo usa. **La chiusura vera non è provata**: chiede il permesso di Windows alla persona.
+- **Creato `pc/stacca-hd.ps1`**: dice chi usa l'HD e, se è solo Windows, scrive i dati rimasti in memoria, chiude il volume come fa `chkdsk` e lo fa espellere. Provati i controlli, i rifiuti e il riconoscimento di chi lo usa.
+- **Primo tentativo con `stacca-hd.ps1` non riuscito** (23:34): la chiusura del volume funziona, e dopo ogni riapertura l'HD risulta integro, ma Windows rifiuta ancora l'espulsione. Aggiunte la ricerca della causa tra i programmi di sistema e, come ultima risorsa, il disco messo fuori linea fino al prossimo collegamento. Questa parte non è ancora provata: serve il permesso della persona.
 - **Non provati**: espulsione vera dell'HD e ricollegamento, avvio automatico dopo un riavvio.
 
 ### 21/12/2026

@@ -8,7 +8,7 @@ Aggiornato il 22/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): staccato dal Pi 3 e **di nuovo collegato al PC** come `D:`. Riparato il 22/12 con `chkdsk D: /spotfix`: ora `chkdsk D: /scan` non trova problemi e Windows lo segna sano. 404 GB liberi.
 - **PC = galleria di casa** (`docs/7-pc-in-casa.md`): **Immich acceso** dal 22/12, con le foto nuove in `D:\immich`. **Il backup del telefono funziona**: alle 8:48 del 22/12 erano arrivati 1.442 file (848 foto, 594 video), e il telefono stava ancora mandando, sempre più piano. Wi-Fi privata, firewall aperto solo alle reti private, sorveglianza attiva.
-- **Launcher sull'HD** (`docs/8-launcher.md`, `launcher/`): scritto e provato su un "PC nuovo" simulato. **Il passaggio di questo PC non è ancora fatto**: ferma Immich per un paio di minuti, quindi si fa quando il telefono ha finito il backup. Fino ad allora la galleria resta quella di `analizza.ps1`.
+- **Launcher sull'HD** (`docs/8-launcher.md`, `launcher/`): scritto e provato su un "PC nuovo" simulato. **Il passaggio di questo PC non è ancora fatto**: ferma Immich per un paio di minuti, quindi si fa quando il telefono ha finito il backup, **con la persona presente** (in pausa dalle 8:50 del 22/12). Fino ad allora la galleria resta quella di `analizza.ps1`, con la vecchia sorveglianza attiva: dopo un riavvio riparte tutto come prima.
 - **Risultato dell'analisi**: anche nei volumi Docker del PC, e salvato in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018`. **Non cancellarlo.** Video da leggere: 1.134 su 1.170.
 - **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
@@ -17,7 +17,7 @@ Aggiornato il 22/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | passaggio di questo PC al launcher (`launcher\dist\avvia-galleria.exe --passaggio`), quando il telefono ha finito il backup; poi copiare il launcher sull'HD | Claude | PC |
+| 1 | passaggio di questo PC al launcher, quando il telefono ha finito il backup e la persona è presente: `launcher\dist\passaggio.ps1` dal terminale vero (scrive l'esito in `passaggio.txt`); poi copiare il launcher sull'HD e aprirlo da lì | Claude, persona | PC |
 | 2 | dopo il passaggio, nella pagina del launcher: confermare la rete di casa e togliere la vecchia sorveglianza (Windows chiede il permesso), provare "Stacca in sicurezza" e ricollegare l'HD, provare `galleria.local` dal telefono | persona | PC |
 | 3 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
 | 4 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |

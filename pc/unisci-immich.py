@@ -438,12 +438,22 @@ def chiave(o, g, st):
             return
     print("Creo una chiave temporanea per portare le vecchie foto nella galleria.")
     print("Con questa chiave si può caricare e riempire gli album, non cancellare foto. Alla fine la tolgo.")
-    email = input("Email della galleria: ").strip()
-    password = getpass.getpass("Password (mentre la scrivi non si vede): ")
-    s, r = g.chiama("POST", "/auth/login", {"email": email, "password": password}, {})
-    del password
-    if s not in (200, 201):
-        esci("email o password non giuste: rilancia il comando" if s in (400, 401) else f"accesso non riuscito ({s})")
+    email = ""
+    for _ in range(5):
+        email = input(f"Email della galleria{f' (Invio per {email})' if email else ''}: ").strip() or email
+        password = getpass.getpass("Password (mentre la scrivi non si vede), poi Invio: ")
+        if not email or not password:
+            print("Manca l'email o la password: riproviamo.\n")
+            continue
+        s, r = g.chiama("POST", "/auth/login", {"email": email, "password": password}, {})
+        del password
+        if s in (200, 201):
+            break
+        if s not in (400, 401):
+            esci(f"accesso non riuscito ({s})")
+        print("Email o password non giuste: riproviamo.\n")
+    else:
+        esci("troppi tentativi: rilancia il comando")
     accesso = {"Authorization": "Bearer " + r["accessToken"]}
     s, r = g.chiama("POST", "/api-keys", {"name": NOME_CHIAVE, "permissions": PERMESSI}, accesso)
     if s in (200, 201):

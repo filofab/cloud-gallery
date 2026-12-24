@@ -10,7 +10,7 @@ Aggiornato il 24/12/2026.
 - **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
 - **Backup del telefono**: 1.714 file al 24/12 alle 22:22, compresi i video delle Live Photo, tutti controllati sull'HD. Le foto stanno in `D:\immich`. La "Rete esterna" dell'app è impostata: a casa il telefono passa dall'indirizzo della Wi-Fi.
 - **Reti autorizzate sul PC: due**, la prima Wi-Fi di casa e una seconda, a cui il PC è collegato dal 24/12. Il telefono è arrivato alla galleria anche dalla seconda.
-- **Secondo disco sul PC, `E:`** (SSD USB, 489 GB): contiene il vecchio Immich della persona (`E:\immich-upload`) e la copia di un OneDrive con `7_FOTO`. La persona vuole unirli alla galleria su `D:`. `7_FOTO` è già tutta su `D:` e in galleria. Per il vecchio Immich la **copia è in corso** dalle 23:09 del 24/12 (5.327 file, 96,5 GB): PC acceso, dischi collegati, app di Claude aperta. Se si interrompe, rilanciare `python pc\unisci-immich.py copia`: riparte da dov'era. Su `E:` non è stato cambiato nulla.
+- **Secondo disco sul PC, `E:`** (SSD USB, 489 GB): contiene il vecchio Immich della persona (`E:\immich-upload`) e la copia di un OneDrive con `7_FOTO`. La persona vuole unirli alla galleria su `D:`. `7_FOTO` è già tutta su `D:` e in galleria. Il vecchio Immich è stato **copiato tutto** nella notte (5.327 file, 96,5 GB); è in corso la rilettura dall'HD (`python pc\unisci-immich.py verifica`, si può rilanciare). Su `E:` non è stato cambiato nulla.
 - **Sull'HD, in `_cloud-gallery\`**: copia del database (riletta e controllata) e tutte le anteprime (3,7 GB, confrontate con le originali).
 - **Risultato dell'analisi**: nella galleria (volumi Docker `cloud-gallery-pc_*`, **da non cancellare**) e sull'HD. In `Documenti\cloud-gallery-analisi` resta solo il database del 20/12 (65 MB). Video da leggere: 1.134 su 1.170.
 - **Spazio su C del PC**: 78 GB liberi dopo la pulizia del 24/12, erano 50. Il progetto ne occupa circa 18, dentro Docker, di cui 7 per il solo programma dei volti con la scheda NVIDIA.
@@ -81,6 +81,11 @@ Aggiornato il 24/12/2026.
 **Mai provato dal vero**: dischi exFAT, la sessione remota a ogni accensione.
 
 ## Attività svolte
+
+### 25/12/2026
+
+- **Vecchio Immich portato su `D:`**: dalle 23:09 alle 00:39, 5.327 file (96,5 GB), nessuno fallito. Altri 354 c'erano già, arrivati dal telefono. I conti tornano: 13.069 foto e 3.443 video, prima 9.293 e 1.821. Ai 13 album sono state aggiunte 10.288 foto e video, i preferiti sono 241 e le 39 foto protette sono nella cartella protetta.
+- **Analisi non riuscite ripetute**: 2 video senza volti, 2 foto senza ricerca e una senza lettura del testo, tre delle quali dal 22/12. Ora non ne manca nessuna, a parte i 1.134 video vecchi mai letti.
 
 ### 24/12/2026
 

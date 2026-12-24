@@ -4,13 +4,14 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 ## Adesso
 
-Aggiornato il 22/12/2026.
+Aggiornato il 24/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, sano, 391 GB liberi.
-- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): il passaggio è stato fatto il 22/12 alle 22:54. `Avvia Galleria.exe` è sull'HD, l'avvio automatico su questo PC è attivo, e la vecchia sorveglianza si è fermata da sola. La persona ha confermato la rete di casa e tolto la vecchia attività: la porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284`, `http://192.168.8.244:2284`, con Tailscale `http://100.116.163.31:2284`. **Dalle 23:15 del 22/12 è salvata sull'HD e spenta, insieme a Docker, per provare lo stacco**: riparte da sola quando l'HD viene ricollegato, oppure con "Accendi".
-- **Backup del telefono**: 1.470 file (866 foto, 604 video) fino alle 23:13 del 22/12. Dopo il passaggio è ripreso da solo. Le foto stanno in `D:\immich`.
+- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il 24/12 l'HD è stato ricollegato e la galleria è ripartita da sola in 4 minuti. Il launcher parte da solo quando si accende il PC. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284`, `http://192.168.8.244:2284`, con Tailscale `http://100.116.163.31:2284`.
+- **Backup del telefono**: 1.470 file (866 foto, 604 video) fino alle 23:13 del 22/12, tutti presenti sull'HD. Dal ricollegamento del 24/12 non era ancora arrivato nulla di nuovo alle 19:05. Le foto stanno in `D:\immich`.
 - **Sull'HD, in `_cloud-gallery\`**: copia del database (riletta e controllata) e tutte le anteprime (3,7 GB, confrontate con le originali).
 - **Risultato dell'analisi**: anche nei volumi Docker del PC, e salvato in `Documenti\cloud-gallery-analisi\analisi-francesco-1tb-20261220-2018`. **Non cancellarlo.** Video da leggere: 1.134 su 1.170.
+- **Spazio su C del PC**: 50 GB liberi, erano 82-87 prima del progetto. Circa 21 GB sono del progetto: 18 dentro Docker, di cui 7 per il solo programma dei volti con la scheda NVIDIA, e 3 per la copia dell'analisi in Documenti.
 - **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
 - **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
 
@@ -18,8 +19,8 @@ Aggiornato il 22/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | staccare l'HD con `pc\stacca-hd.ps1`, ricollegarlo dopo due minuti; un'altra volta, un riavvio del PC. In tutti e due i casi Immich deve ripartire da solo | persona, Claude | PC |
-| 2 | correggere il launcher: aperto con doppio clic dall'HD ne tiene aperta la cartella e impedisce lo stacco; dire chi usa l'HD; staccarlo anche quando lo tiene aperto solo Windows (come `pc\stacca-hd.ps1`); accorgersi di un HD staccato e ricollegato in meno di un minuto; pulsanti che a volte perdono il clic; testo che esce dal riquadro | Claude | PC |
+| 1 | correggere il launcher: aperto con doppio clic dall'HD ne tiene aperta la cartella e impedisce lo stacco; dire chi usa l'HD; staccarlo anche quando lo tiene aperto solo Windows (come `pc\stacca-hd.ps1`); accorgersi di un HD staccato e ricollegato in meno di un minuto; non scambiare un'espulsione rifiutata per un ricollegamento, perché riaccende la galleria; dire quanto spazio serve davvero su C; pulsanti che a volte perdono il clic; testo che esce dal riquadro | Claude | PC |
+| 2 | decidere se recuperare circa 10 GB su C: volti con il processore invece della scheda NVIDIA, copia dell'analisi spostata sull'HD, disco virtuale di Docker compattato | persona | PC |
 | 3 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
 | 4 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
 | 5 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
@@ -57,14 +58,23 @@ Aggiornato il 22/12/2026.
 - **Dal PC stesso** l'indirizzo Wi-Fi e quello Tailscale di Immich non rispondono mai (WSL `mirrored`): dal PC si usa `localhost`, la prova va fatta dal telefono.
 - Dopo il riavvio Docker Desktop può non partire da solo: il launcher lo accende quando c'è l'HD.
 - **Se l'HD si collega con Docker già acceso, Docker non lo vede** ("bind source path does not exist"). Va riavviato Docker Desktop: il launcher se ne accorge e lo fa da solo, un paio di minuti.
-- **Il 22/12 Windows non ha lasciato espellere l'HD nemmeno con Immich e Docker spenti**: conserva un riferimento al disco, senza dire chi lo tiene. La causa è da trovare. Non è il driver di EaseUS, sospettato all'inizio: il 20/12 questo PC aveva espulso l'HD senza problemi. Per staccare: `pc\stacca-hd.ps1`, oppure PC spento del tutto con `shutdown /s /t 0`. Il normale "Arresta il sistema" non basta, perché l'avvio rapido è attivo.
+- **Il 22/12 Windows non ha lasciato espellere l'HD nemmeno con Immich e Docker spenti**: conserva un riferimento al disco, senza dire chi lo tiene. La causa è da trovare. Non è il driver di EaseUS, sospettato all'inizio: il 20/12 questo PC aveva espulso l'HD senza problemi. Per staccare: "Stacca in sicurezza", poi PC spento del tutto con `shutdown /s /t 0` e cavo tolto a PC spento, oppure `pc\stacca-hd.ps1`. Il normale "Arresta il sistema" non basta, perché l'avvio rapido è attivo: tra il 22 e il 24/12 è andata bene, ma alla riaccensione Windows cercava ancora di scrivere sul disco che non c'era più.
 - Nel firewall di Windows ci sono due regole di nome `avvia-galleria.exe`, nate dalle prove con `launcher\dist`: solo reti private, non servono e si possono togliere (Windows chiede il permesso).
-- **Il 22/12 il PC si è spento di colpo** dopo le 9:03, senza arresto regolare (batteria, corrente o blocco: da capire). Il database si è recuperato da solo e i 792 file arrivati nell'ultima ora erano integri.
+- **Il 22/12 alle 9:03 lo spegnimento chiesto dal menu Start non è arrivato in fondo**, senza un errore di Windows che dica perché. Prima di staccare l'HD controllare che il PC sia davvero spento. Il database si è recuperato da solo e i 792 file arrivati nell'ultima ora erano integri.
+- **Lo spazio libero su C va su e giù di 15-30 GB** per qualche ora: sono i punti di ripristino di Windows, che poi cancella da sé i più vecchi. Succedeva anche prima del progetto.
+- **Docker non restituisce a Windows lo spazio che libera**: dopo aver tolto immagini o volumi va compattato il suo disco virtuale (`docker_data.vhdx`), con Docker spento e il permesso di Windows.
 - **Sul PC il modello di cartelle di Immich era già impostato** su anno/mese/giorno: va lasciato così.
 
 **Mai provato dal vero**: dischi exFAT, la sessione remota a ogni accensione.
 
 ## Attività svolte
+
+### 24/12/2026
+
+- **HD ricollegato dalla persona** alle 18:54: Docker e galleria ripartiti da soli in 4 minuti, con gli stessi conti di prima (9.094 foto, 1.774 video). Era stato staccato a PC spento, tra il 22 sera e il 24. Disco integro, i 1.470 file del telefono ci sono tutti e gli ultimi 14 hanno l'impronta registrata da Immich. Ripartito anche il database dell'altro Immich.
+- **Avvio automatico provato**: dopo l'accensione del PC il launcher è partito da solo. Era un avvio rapido, non un riavvio completo.
+- **Altro difetto del launcher**: il 22/12 alle 23:42 una prova di espulsione fatta da Claude, rifiutata da Windows, ha fatto sparire `D:` per qualche secondo. Il launcher l'ha presa per un ricollegamento e ha riacceso Docker e la galleria, quindi l'HD è stato poi staccato senza "Stacca in sicurezza". Non era arrivato nulla di nuovo, quindi non manca niente.
+- **Spazio su C spiegato** con la cronologia di Windows, in sola lettura: il calo è del 20/12, quando sono arrivate le immagini di Immich. Oltre ai 21 GB del progetto, una decina sono aggiornamenti di altri programmi e punti di ripristino (stima per differenza). Nulla è stato cancellato.
 
 ### 22/12/2026
 

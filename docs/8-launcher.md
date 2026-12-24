@@ -33,7 +33,7 @@ Se Windows rifiuta di espellerlo, la pagina lo dice e Immich resta spento finch�
 1. chiudi finestre e programmi aperti sull'HD e riprova;
 2. premi "Spegni Docker Desktop" e riprova;
 3. lancia `pc\stacca-hd.ps1`: dice chi sta usando l'HD. Se non è un programma ma Windows stesso, con il tuo permesso chiude il disco e lo espelle. Se Windows rifiuta ancora, lo mette fuori linea fino al prossimo collegamento: nessuno può più scriverci e il cavo si può staccare;
-4. in alternativa salva i lavori aperti, spegni del tutto il PC con `shutdown /s /t 0` e stacca il cavo a PC spento. Con l'avvio rapido attivo, il normale "Arresta il sistema" non chiude davvero Windows.
+4. in alternativa salva i lavori aperti, spegni del tutto il PC con `shutdown /s /t 0` e stacca il cavo quando tutte le luci del PC sono spente. Con l'avvio rapido attivo, il normale "Arresta il sistema" non chiude davvero Windows.
 
 Se stacchi il cavo senza farlo, l'HD non ha le foto arrivate dopo l'ultima copia del database. L'app del telefono se ne accorge e le rimanda.
 
@@ -44,7 +44,7 @@ Se stacchi il cavo senza farlo, l'HD non ha le foto arrivate dopo l'ultima copia
 | HD, `immich\` | foto e video del telefono, originali |
 | HD, resto del disco | le vecchie foto, lette in sola lettura |
 | HD, `_cloud-gallery\` (nascosta) | impostazioni, copie del database (le ultime 3), anteprime in file `.tar`, elenco dei file per l'anteprima, registro |
-| PC | database di Immich, anteprime, modelli dei volti: più veloce, e l'HD lavora meno |
+| PC | database di Immich, anteprime, modelli dei volti: più veloce, e l'HD lavora meno. Occupa circa 17 GB di `C:` con una scheda NVIDIA (misurato con 10.900 file), circa 11 senza (stima) |
 
 **La galleria segue il disco.** All'avvio il launcher confronta il database del PC con la copia sull'HD. Se l'ultima copia l'ha fatta quel PC, riparte subito. Altrimenti rimette quella dell'HD e controlla che i conti tornino. Su un PC nuovo copia anche le anteprime dall'HD. Se un ripristino non torna, si ferma e non perde nulla.
 

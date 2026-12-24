@@ -21,7 +21,7 @@ Aggiornato il 24/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | unire il vecchio Immich di `E:` alla galleria su `D:` (vedi "Da sapere"): risposte della persona, poi script provato su una galleria finta, poi il lavoro vero | Claude, persona | PC |
+| 1 | unire il vecchio Immich di `E:` alla galleria su `D:` (vedi "Da sapere"): script provato su una galleria finta, poi la persona crea una chiave della galleria, poi il lavoro vero | Claude, persona | PC |
 | 2 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
 | 3 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
 | 4 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
@@ -42,6 +42,7 @@ Aggiornato il 24/12/2026.
 - **Il disco resta sul PC e il PC fa da galleria di casa** (21/12), per scelta della persona. Il telefono salva sulla Wi-Fi di casa, anche senza internet. Il Pi 3 resta senza disco.
 - **Tutto passa da Tailscale o dalla rete di casa**, nessuna porta aperta sul router. Sul PC Immich è chiuso alle reti pubbliche.
 - **Più Wi-Fi autorizzate sul PC** (24/12), per scelta della persona. L'app del telefono ne ricorda una sola: per le altre si usa la sua "Rete esterna", così non va cambiata a mano.
+- **Unione del vecchio Immich** (24/12), scelte della persona: portare **tutto** su `D:`, compresi screenshot e WhatsApp. Le foto e i video originali restano anche su `E:`, come seconda copia: da `E:` si tolgono solo anteprime e video convertiti (36 GB), a unione controllata. `3_FPV ed altro` (207 GB) resta su `E:` e non si tocca. Il lavoro parte appena lo script è provato.
 - **Una sessione Claude a ogni accensione** su ogni macchina, di nome `claude-gallery-<macchina>`.
 - **Disco sul Pi 3 senza hub alimentato**: scelta della persona, dopo l'avviso sul rischio di cali di tensione.
 - **Niente PhotoSync e niente invio dal telefono al Pi 3**: la persona userà l'app Immich quando ci sarà la centrale. Immich sul Pi 3 escluso: 904 MB di RAM contro 4 GB minimi, database non su NTFS, e l'analisi del PC si riprende solo su un Immich nuovo. Nessuna app SFTP gratuita per iPhone verificata come capace di mantenere gli originali. Fino ad allora le foto restano sul telefono.

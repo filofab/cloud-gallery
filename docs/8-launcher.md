@@ -66,6 +66,7 @@ La copia del database si fa da sola quando il telefono ha finito di mandare foto
 - L'anteprima legge solo nomi, pesi e date dei file, mai il contenuto. Lo fa una volta e salva l'elenco: le volte dopo riparte da lì.
 - Le date di scatto vengono dal database sul PC, non dalle foto.
 - Copie del database e delle anteprime sono un unico file scritto in sequenza. Se non è cambiato nulla, non si scrive niente.
+- Le foto che arrivano dal telefono si scrivono una volta sola: Immich poi le sposta nella cartella del giorno, senza ricopiarle. Per questo serve Docker 26 o più recente.
 - A riposo la sorveglianza chiede a Windows se il disco c'è, senza leggere file. Ogni 10 minuti controlla che Immich veda ancora l'HD (un solo file).
 - Un avvio non riuscito non si ripete ogni minuto: riprova dopo 2, 4, 8 minuti e così via, fino a una volta all'ora.
 
@@ -85,6 +86,8 @@ La copia del database si fa da sola quando il telefono ha finito di mandare foto
 - La pagina risponde solo dal PC stesso. Immich resta chiuso sulle reti pubbliche.
 - Le regole del firewall valgono per tutte le reti private, quindi si scrivono una volta sola. Windows le ricopia da solo nel firewall di WSL, con lo stesso nome: il launcher controlla e ne aggiunge una sua solo se mancano.
 - Immich non si aggiorna da solo: la versione è scritta sull'HD.
+- Un launcher più nuovo, avviato dall'HD, prende il posto di quello acceso. Se cambia la configurazione di Immich lo riaccende da solo (pochi secondi), quando il telefono è fermo da almeno 2 minuti.
+- Foto aggiunte a mano nelle cartelle dell'HD: si vedono dopo "Fai leggere le cartelle a Immich", nella pagina Cartelle.
 
 ## Per chi sviluppa
 

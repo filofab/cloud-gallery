@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -160,6 +161,72 @@ func TestControlli(t *testing.T) {
 	solo.Hypervisor, solo.VirtFirmware = false, true
 	if Peggiore(Valuta(solo)) != EsitoOK {
 		t.Error("virtualizzazione attiva nel firmware basta")
+	}
+	vecchio := base
+	vecchio.DockerVersione = "25.0.3"
+	if Peggiore(Valuta(vecchio)) != EsitoBlocca {
+		t.Error("Docker prima della versione 26 deve bloccare")
+	}
+	for v, atteso := range map[string]bool{"": false, "26.0.0": false, "28.4.0": false, "24.0.7": true, "sconosciuta": false} {
+		if dockerVecchio(v) != atteso {
+			t.Errorf("Docker %q: vecchio %v, atteso %v", v, !atteso, atteso)
+		}
+	}
+}
+
+func TestDiversi(t *testing.T) {
+	dir := t.TempDir()
+	file := map[string][]byte{"galleria.yml": []byte("a"), ".env": []byte("b")}
+	if diversi(dir, file) {
+		t.Error("senza file scritti prima non c'è nulla da aggiornare")
+	}
+	for nome, b := range file {
+		if err := os.WriteFile(filepath.Join(dir, nome), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if diversi(dir, file) {
+		t.Error("i file sono uguali")
+	}
+	file["galleria.yml"] = []byte("nuova")
+	if !diversi(dir, file) {
+		t.Error("una configurazione nuova va applicata")
+	}
+	file["galleria.yml"], file["altro.yml"] = []byte("a"), []byte("c")
+	if !diversi(dir, file) {
+		t.Error("un file in più va applicato")
+	}
+}
+
+// Immich sposta le foto da "upload" a "library" senza riscriverle solo se stanno nello stesso collegamento.
+// Fino al 24/12/2026 ogni cartella aveva il suo, e l'HD scriveva due volte ogni foto.
+func TestComposeGalleria(t *testing.T) {
+	radice, casa := `/hd`, `/hd/immich`
+	if runtime.GOOS == "windows" {
+		radice, casa = `D:\`, `D:\immich`
+	}
+	a := &App{prog: progettoPredefinito(), p: Percorsi{Radice: radice}, macchina: &Macchina{Volti: "cuda"},
+		cfg: &Config{NomeDisco: "disco", Destinazione: "immich", Porta: 2284}}
+	b, err := a.composeGalleria()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	for _, c := range []string{
+		"source: '" + casa + "'\n        target: /data\n",
+		"source: dati\n        target: /data/thumbs\n        volume:\n          subpath: thumbs\n",
+		"source: dati\n        target: /data/encoded-video\n        volume:\n          subpath: encoded-video\n",
+		"source: '" + radice + "'\n        target: /mnt/archivi/disco\n        read_only: true\n",
+		"- '2284:2283'", "immich-machine-learning:${IMMICH_VERSION}-cuda",
+	} {
+		if !strings.Contains(s, c) {
+			t.Errorf("nel compose manca %q:\n%s", c, s)
+		}
+	}
+	for _, c := range cartelleCasa {
+		if strings.Contains(s, "target: /data/"+c) {
+			t.Errorf("%s ha di nuovo un collegamento suo: l'HD scriverebbe due volte ogni foto", c)
+		}
 	}
 }
 

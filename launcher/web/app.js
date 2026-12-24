@@ -222,6 +222,7 @@ async function caricaCartelle() {
   $('#dest-prova').disabled = !v.modificabile;
   mostraProposta(v.destinazione, v.modificabile ? '' : ' Qui ci sono già foto del telefono: la cartella non si può più spostare.');
   $('#cartelle-indice').classList.toggle('nascosto', v.indicePronto);
+  $('#cartelle-leggi').classList.toggle('nascosto', !v.raccolta);
   disegnaAlbero();
 }
 
@@ -325,7 +326,6 @@ async function salvaCartelle() {
     const eraPreparato = stato.preparato;
     const r = await api('/api/cartelle', { destinazione: $('#dest-percorso').value, escluse: esclusioniScelte() });
     $('#cartelle-esito').textContent = r.avviso || ('Salvato sull\'HD.' + (r.raccolta ? ' Immich vedrà il cambiamento quando gli fai leggere le cartelle:' : ''));
-    $('#cartelle-leggi').classList.toggle('nascosto', !r.raccolta);
     await aggiornaStato();
     if (!eraPreparato) { mostra('rete'); return; }
     await caricaCartelle();

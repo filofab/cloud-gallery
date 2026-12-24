@@ -30,5 +30,8 @@ pc/.fermo
 pc/sorveglia.log
 pc/stacca-hd.log
 
+# Unione di un vecchio Immich: elenco dei file e chiave temporanea
+pc/.unione/
+
 # Launcher compilato (si rifà con launcher/costruisci.ps1)
 launcher/dist/

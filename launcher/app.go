@@ -54,6 +54,7 @@ type App struct {
 	fine                chan struct{}
 	ultimoGiroCopie     time.Time
 	prossimoControlloHD time.Time // quando chiedere a Immich se vede ancora l'HD
+	composeVisto        bool      // la configurazione con cui è acceso Immich è quella di questo launcher
 	falliti             int       // avvii falliti di fila
 	prossimoTentativo   time.Time // prima di allora la sorveglianza non riprova da sola
 	nonVedeHD           int
@@ -806,6 +807,18 @@ func (a *App) giro() {
 	}
 	a.impostaImmich("acceso")
 	a.aggiornaMDNS()
+	// Launcher o impostazioni aggiornati: Immich va riacceso con la configurazione nuova, mentre il telefono è fermo.
+	// Una volta sola per ogni avvio del launcher, così un confronto sbagliato non lo riaccende di continuo.
+	if !a.composeVisto {
+		if !a.composeCambiato() {
+			a.composeVisto = true
+		} else if imp, err := a.leggiImpronta(ctx); err == nil && time.Since(quandoCambiato(imp.Ultima)) >= 2*time.Minute {
+			a.composeVisto = true
+			reg.cambio("la configurazione è cambiata: riaccendo Immich")
+			_ = a.esegui("Aggiorno la galleria alla configurazione nuova", a.accendi)
+			return
+		}
+	}
 	// Immich vede ancora l'HD? Ogni 10 minuti (un file solo, che Windows tiene in memoria): se no, riavvio Docker
 	if time.Now().After(a.prossimoControlloHD) {
 		a.prossimoControlloHD = time.Now().Add(10 * time.Minute)

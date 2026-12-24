@@ -52,6 +52,7 @@ Di centrale ce n'è **una sola**: due Immich non si possono unire.
 | analizzare volti e mappa di un disco su un PC, portare il risultato sulla centrale | `docs/6-analisi-su-pc.md` |
 | usare il PC come galleria di casa, backup del telefono sulla Wi-Fi | `docs/7-pc-in-casa.md` |
 | accendere la galleria dall'HD su un altro PC, launcher, "Avvia Galleria" | `docs/8-launcher.md` |
+| portare nella galleria un vecchio Immich o una cartella di foto da un altro disco | `docs/9-unire-vecchio-immich.md` |
 
 3. Alla fine di ogni installazione: `sudo scripts/claude-remoto.sh` (vedi sotto), poi aggiorna il diario.
 

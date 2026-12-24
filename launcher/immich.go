@@ -614,7 +614,7 @@ func (a *App) rimettiAnteprime(ctx context.Context, passo func(string)) error {
 func (a *App) preparaVolumeDati(ctx context.Context) error {
 	a.assicuraVolume(ctx, "dati")
 	img := "ghcr.io/immich-app/immich-server:" + a.cfg.Immich
-	script := `set -e; for d in thumbs encoded-video; do mkdir -p /a/$d; [ -f /a/$d/.immich ] || : > /a/$d/.immich; done`
+	script := `set -e; for d in ` + strings.Join(cartelleSulPC, " ") + `; do mkdir -p /a/$d; [ -f /a/$d/.immich ] || : > /a/$d/.immich; done`
 	if _, err := eseguiDocker(ctx, 5*time.Minute, "run", "--rm", "-v", a.prog.Volume("dati")+":/a", "--entrypoint", "sh", img, "-c", script); err != nil {
 		return fmt.Errorf("non preparo le cartelle delle anteprime: %v", err)
 	}

@@ -43,7 +43,21 @@ services:
   immich-server:
     container_name: {{.Prefisso}}_server
     volumes: !override
-      - dati:/data
+      # La cartella dell'HD è collegata tutta insieme: così Immich sposta le foto appena arrivate da "upload" a
+      # "library" senza riscriverle. Collegate una per una, le copiava, le rileggeva e cancellava la prima copia:
+      # il doppio delle scritture sull'HD per ogni foto.
+      - type: bind
+        source: {{.Casa}}
+        target: /data
+        bind:
+          create_host_path: false
+{{- range .SulPC}}
+      - type: volume
+        source: dati
+        target: /data/{{.}}
+        volume:
+          subpath: {{.}}
+{{- end}}
       - cache:/cache
       # L'HD con le vecchie foto, in sola lettura, sempre allo stesso percorso: Immich non rifà nulla.
       - type: bind
@@ -52,13 +66,6 @@ services:
         read_only: true
         bind:
           create_host_path: false
-{{- range .Cartelle}}
-      - type: bind
-        source: {{.Sorgente}}
-        target: /data/{{.Nome}}
-        bind:
-          create_host_path: false
-{{- end}}
     ports: !override
       - '{{.Ascolto}}{{.Porta}}:2283'
     restart: 'no'
@@ -100,10 +107,12 @@ volumes:
   database:
 `))
 
-type cartellaCasa struct{ Nome, Sorgente string }
-
 // cartelleCasa: le cartelle di Immich che stanno sull'HD. Ognuna ha il file .immich che dice "disco giusto".
 var cartelleCasa = []string{"upload", "library", "profile", "backups"}
+
+// cartelleSulPC: anteprime e video convertiti, che restano nel volume "dati" del PC e coprono le cartelle con lo
+// stesso nome dell'HD (dove Docker ne crea due vuote).
+var cartelleSulPC = []string{"thumbs", "encoded-video"}
 
 // yamlStringa mette una stringa tra apici singoli YAML (le barre di Windows restano come sono).
 func yamlStringa(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
@@ -114,36 +123,45 @@ func (a *App) scriviCompose() error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	dest := a.p.Destinazione(a.cfg)
-	var cartelle []cartellaCasa
-	for _, c := range cartelleCasa {
-		cartelle = append(cartelle, cartellaCasa{c, yamlStringa(sorgenteDocker(filepath.Join(dest, c)))})
-	}
-	variante, gpu := "", false
-	switch a.voltiScelti() {
-	case "cuda":
-		variante, gpu = "-cuda", true
-	}
-	dati := map[string]any{
-		"Progetto":  a.prog.Nome,
-		"Prefisso":  a.prog.Prefisso,
-		"Archivio":  yamlStringa(sorgenteDocker(a.p.Radice)),
-		"NomeDisco": a.cfg.NomeDisco,
-		"Cartelle":  cartelle,
-		"Ascolto":   "",
-		"Porta":     a.cfg.Porta,
-		"Variante":  variante,
-		"GPU":       gpu,
-	}
-	var b bytes.Buffer
-	if err := modelloOverride.Execute(&b, dati); err != nil {
+	file, err := a.fileCompose()
+	if err != nil {
 		return err
 	}
-	if err := scriviFileSicuro(filepath.Join(dir, "galleria.yml"), b.Bytes()); err != nil {
-		return err
+	for nome, b := range file {
+		if err := scriviFileSicuro(filepath.Join(dir, nome), b); err != nil {
+			return err
+		}
 	}
-	if err := scriviFileSicuro(filepath.Join(dir, "docker-compose.yml"), []byte(composeUfficiale)); err != nil {
-		return err
+	return nil
+}
+
+// composeCambiato dice se Immich è stato acceso con una configurazione diversa da quella che questo launcher userebbe:
+// succede dopo un aggiornamento del launcher o delle impostazioni sull'HD.
+func (a *App) composeCambiato() bool {
+	file, err := a.fileCompose()
+	return err == nil && diversi(a.dirProgetto("compose"), file)
+}
+
+// diversi confronta i file con quelli scritti l'ultima volta. Se non ce n'è nessuno non c'è nulla da aggiornare.
+func diversi(dir string, file map[string][]byte) bool {
+	letti, cambiati := 0, 0
+	for nome, b := range file {
+		prima, err := os.ReadFile(filepath.Join(dir, nome))
+		if err == nil {
+			letti++
+		}
+		if err != nil || !bytes.Equal(prima, b) {
+			cambiati++
+		}
+	}
+	return letti > 0 && cambiati > 0
+}
+
+// fileCompose: i file di docker compose, nome e contenuto.
+func (a *App) fileCompose() (map[string][]byte, error) {
+	galleria, err := a.composeGalleria()
+	if err != nil {
+		return nil, err
 	}
 	righe := []string{
 		"# Scritto dal launcher di Cloud Gallery. Contiene la password del database: resta su questo PC.",
@@ -167,7 +185,34 @@ func (a *App) scriviCompose() error {
 		// poca memoria: niente riconoscimento di volti e oggetti, la galleria funziona lo stesso
 		righe = append(righe, "IMMICH_CONFIG_MACHINE_LEARNING_ENABLED=false")
 	}
-	return scriviFileSicuro(filepath.Join(dir, ".env"), []byte(strings.Join(righe, "\n")+"\n"))
+	return map[string][]byte{
+		"galleria.yml":       galleria,
+		"docker-compose.yml": []byte(composeUfficiale),
+		".env":               []byte(strings.Join(righe, "\n") + "\n"),
+	}, nil
+}
+
+// composeGalleria: le modifiche al file ufficiale di Immich per questo HD e questo PC.
+func (a *App) composeGalleria() ([]byte, error) {
+	variante, gpu := "", false
+	switch a.voltiScelti() {
+	case "cuda":
+		variante, gpu = "-cuda", true
+	}
+	var b bytes.Buffer
+	err := modelloOverride.Execute(&b, map[string]any{
+		"Progetto":  a.prog.Nome,
+		"Prefisso":  a.prog.Prefisso,
+		"Casa":      yamlStringa(sorgenteDocker(a.p.Destinazione(a.cfg))),
+		"SulPC":     cartelleSulPC,
+		"Archivio":  yamlStringa(sorgenteDocker(a.p.Radice)),
+		"NomeDisco": a.cfg.NomeDisco,
+		"Ascolto":   "",
+		"Porta":     a.cfg.Porta,
+		"Variante":  variante,
+		"GPU":       gpu,
+	})
+	return b.Bytes(), err
 }
 
 func fusoOrario() string {

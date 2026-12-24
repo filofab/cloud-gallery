@@ -90,6 +90,7 @@ type VistaCartelle struct {
 	Radice       Somma                `json:"radice"` // file direttamente nella radice
 	Escluse      []string             `json:"escluse"`
 	IndicePronto bool                 `json:"indicePronto"`
+	Raccolta     bool                 `json:"raccolta"` // Immich ha già la raccolta di questo HD: si può farla rileggere
 }
 
 func (a *App) vistaCartelle() (*VistaCartelle, error) {
@@ -100,6 +101,7 @@ func (a *App) vistaCartelle() (*VistaCartelle, error) {
 	dest := "immich"
 	if a.cfg != nil {
 		v.Escluse = append([]string{}, a.cfg.Escluse...)
+		v.Raccolta = a.cfg.Raccolta != ""
 		dest = a.destRelativa()
 	} else {
 		v.Escluse = []string{}

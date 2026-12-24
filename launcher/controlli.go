@@ -97,6 +97,10 @@ func Valuta(inv Inventario) []Controllo {
 
 	// Docker
 	switch {
+	case dockerVecchio(inv.DockerVersione):
+		add(Controllo{ID: "docker", Titolo: "Docker", Esito: EsitoBlocca, Valore: "versione " + inv.DockerVersione,
+			Spiegazione: "È troppo vecchia: alla galleria serve la 26 o una più recente.",
+			Rimedio:     "Aggiorna Docker e riapri il launcher. In Docker Desktop: Impostazioni, Software updates."})
 	case inv.DockerVersione != "":
 		add(Controllo{ID: "docker", Titolo: "Docker", Esito: EsitoOK, Valore: "acceso, versione " + inv.DockerVersione,
 			Spiegazione: "Docker fa girare Immich in contenitori separati dal resto del PC."})
@@ -237,6 +241,12 @@ func Peggiore(c []Controllo) string {
 		}
 	}
 	return p
+}
+
+// dockerVecchio: la galleria collega due cartelle di uno stesso volume, e Docker lo sa fare dalla versione 26.
+func dockerVecchio(versione string) bool {
+	n, err := strconv.Atoi(strings.SplitN(versione, ".", 2)[0])
+	return err == nil && n < 26
 }
 
 // VoltiPossibili: con meno di 6 GB la galleria va, i volti no.

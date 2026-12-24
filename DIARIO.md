@@ -8,8 +8,9 @@ Aggiornato il 24/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, sano, 391 GB liberi.
 - **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
-- **Backup del telefono**: 1.502 file (890 foto, 612 video) al 24/12 alle 20:31, tutti controllati sull'HD. Le foto stanno in `D:\immich`.
+- **Backup del telefono**: 1.714 file al 24/12 alle 22:22, compresi i video delle Live Photo, tutti controllati sull'HD. Le foto stanno in `D:\immich`. La "Rete esterna" dell'app è impostata: a casa il telefono passa dall'indirizzo della Wi-Fi.
 - **Reti autorizzate sul PC: due**, la prima Wi-Fi di casa e una seconda, a cui il PC è collegato dal 24/12. Il telefono è arrivato alla galleria anche dalla seconda.
+- **Secondo disco sul PC, `E:`** (SSD USB, 489 GB): contiene il vecchio Immich della persona (`E:\immich-upload`) e la copia di un OneDrive con `7_FOTO`. La persona vuole unirli alla galleria su `D:`. Finora sono stati solo letti: nulla è stato copiato, spostato o cancellato.
 - **Sull'HD, in `_cloud-gallery\`**: copia del database (riletta e controllata) e tutte le anteprime (3,7 GB, confrontate con le originali).
 - **Risultato dell'analisi**: nella galleria (volumi Docker `cloud-gallery-pc_*`, **da non cancellare**) e sull'HD. In `Documenti\cloud-gallery-analisi` resta solo il database del 20/12 (65 MB). Video da leggere: 1.134 su 1.170.
 - **Spazio su C del PC**: 78 GB liberi dopo la pulizia del 24/12, erano 50. Il progetto ne occupa circa 18, dentro Docker, di cui 7 per il solo programma dei volti con la scheda NVIDIA.
@@ -20,13 +21,14 @@ Aggiornato il 24/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | se non è già fatto, mettere i due indirizzi nella "Rete esterna" dell'app: `docs/8-launcher.md`, "Più di una Wi-Fi" | persona | telefono |
-| 2 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
-| 3 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
-| 4 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
-| 5 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
-| 6 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
-| 7 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare; l'esportazione va rifatta) | tutti | pi5 |
+| 1 | unire il vecchio Immich di `E:` alla galleria su `D:` (vedi "Da sapere"): risposte della persona, poi script provato su una galleria finta, poi il lavoro vero | Claude, persona | PC |
+| 2 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
+| 3 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
+| 4 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
+| 5 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
+| 6 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
+| 7 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
+| 8 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare; l'esportazione va rifatta) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -46,7 +48,9 @@ Aggiornato il 24/12/2026.
 
 ## Da sapere
 
-- **Sul PC c'è un altro Immich della persona**, in `%USERPROFILE%\immich` (contenitore `immich_postgres`, volume `immich_model-cache`): non toccarlo.
+- **Sul PC c'è un altro Immich della persona**, in `%USERPROFILE%\immich` (contenitore `immich_postgres`, volume `immich_model-cache`): non toccarlo. Il suo database è vuoto. Le sue foto sono quelle di `E:`.
+- **Vecchio Immich su `E:`** (v3.1.0, agosto-settembre 2026): 5.685 file, 100 GB, tutti integri secondo le impronte del suo database. L'ultimo database buono è la copia del 10/09/2026 in `E:\immich-upload\backups`, quella del 20/10 è vuota. Ha 13 album, con gli stessi nomi di quelli del telefono, e 224 preferiti; niente volti. **39 foto erano nella cartella protetta: non devono comparire nella galleria normale.** 4 video erano nel cestino. Anteprime e video convertiti (36 GB) non servono: Immich li rifà. I 44 file che quel database non conosce sono doppioni o caricamenti interrotti, dei quali c'è la versione completa.
+- **`7_FOTO` di `E:` è già su `D:`**: 6.867 file su 6.938 hanno stesso percorso, peso e data. Mancano 71 foto (0,1 GB).
 - `pc/.env`, `pc/.chiave` e `pc/.escludi` esistono solo sul PC e non vanno su GitHub. Account, volti e anteprime stanno nei volumi Docker `cloud-gallery-pc_*` e nella cartella esportata. Dal 22/12 la galleria del PC la accende il launcher: `analizza.ps1` serve ancora solo per `stato` ed `esporta`, che va rifatto dopo altre modifiche, ad esempio nuovi nomi.
 - Docker Desktop non partiva per un file bloccato: la cartella `%LOCALAPPDATA%\Docker\run` è stata rinominata in `run.bloccata-20261220`. Nulla è stato cancellato.
 - Immich prova a cercare i volti una volta sola: se il servizio non risponde, quelle foto restano senza. Rimediano `scansiona.sh` sulla centrale e `completa` sul PC.
@@ -88,7 +92,9 @@ Aggiornato il 24/12/2026.
 - **Launcher nuovo sull'HD**: più reti autorizzate, avviso quando il PC è su una rete non autorizzata, indirizzi da mettere nell'app. Corretti anche la cartella dell'HD tenuta aperta dopo il doppio clic, l'espulsione rifiutata scambiata per un ricollegamento, l'HD tolto e rimesso in meno di un minuto, i clic persi, il testo fuori dal riquadro e lo spazio richiesto su C. 17 prove automatiche su 17, e pagina provata con un finto HD.
 - **Errore di Claude**: il primo launcher di prova ha chiuso quello vero per 52 secondi. La galleria è rimasta accesa e non si è perso nulla. Corretto e riprovato: ora una prova lascia acceso quello vero.
 - **Telefono dalla seconda Wi-Fi: funziona.** Collegato dalla persona, che ha aperto l'app tre volte. Alle 20:29 la galleria ha ricevuto un collegamento dalla Wi-Fi e sono arrivate 8 foto, tutte sull'HD con l'impronta giusta. L'app ha usato anche l'indirizzo Tailscale, che sulla stessa Wi-Fi ora va diretto (55 ms) invece che da un server intermedio. Bastano quindi le regole normali del firewall di Windows.
-- **Non provati**: "Rete esterna" dell'app, passaggio vero del PC da una Wi-Fi all'altra, richiesta del permesso di Windows con la versione nuova, HD vero staccato e ricollegato.
+- **"Rete esterna" impostata dalla persona**: dalle 22:14 l'app si sincronizza, e i collegamenti registrati dalle 22:22 arrivano tutti all'indirizzo di casa del PC. 212 file nuovi rispetto alle 20:31, tutti con l'impronta giusta. L'altro indirizzo, quello di Tailscale, serve fuori casa: il passaggio automatico non è ancora stato provato.
+- **Preparata l'unione del vecchio Immich**, solo leggendo `E:`: 353 dei suoi 5.685 file sono già arrivati dal telefono, ne restano 5.332 (97 GB). Riletti tutti da `E:` in 5 minuti, nessuno è rovinato. Un campione di 94 file di `7_FOTO` è identico sui due dischi.
+- **Non provati**: app fuori casa con la "Rete esterna", passaggio vero del PC da una Wi-Fi all'altra, richiesta del permesso di Windows con la versione nuova, HD vero staccato e ricollegato.
 
 ### 22/12/2026
 

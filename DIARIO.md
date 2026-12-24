@@ -8,8 +8,8 @@ Aggiornato il 24/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, sano, 391 GB liberi.
 - **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
-- **Backup del telefono**: 1.494 file (882 foto, 612 video), tutti sull'HD con il peso giusto, controllati il 24/12. Le foto stanno in `D:\immich`.
-- **Reti autorizzate sul PC: due**, la prima Wi-Fi di casa e una seconda, a cui il PC è collegato dal 24/12. Il telefono non è ancora stato visto arrivare dalla seconda: finora ha usato Tailscale.
+- **Backup del telefono**: 1.502 file (890 foto, 612 video) al 24/12 alle 20:31, tutti controllati sull'HD. Le foto stanno in `D:\immich`.
+- **Reti autorizzate sul PC: due**, la prima Wi-Fi di casa e una seconda, a cui il PC è collegato dal 24/12. Il telefono è arrivato alla galleria anche dalla seconda.
 - **Sull'HD, in `_cloud-gallery\`**: copia del database (riletta e controllata) e tutte le anteprime (3,7 GB, confrontate con le originali).
 - **Risultato dell'analisi**: nella galleria (volumi Docker `cloud-gallery-pc_*`, **da non cancellare**) e sull'HD. In `Documenti\cloud-gallery-analisi` resta solo il database del 20/12 (65 MB). Video da leggere: 1.134 su 1.170.
 - **Spazio su C del PC**: 78 GB liberi dopo la pulizia del 24/12, erano 50. Il progetto ne occupa circa 18, dentro Docker, di cui 7 per il solo programma dei volti con la scheda NVIDIA.
@@ -20,7 +20,7 @@ Aggiornato il 24/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | collegare il telefono alla seconda Wi-Fi e aprire Immich, poi mettere i due indirizzi nella "Rete esterna" dell'app: `docs/8-launcher.md`, "Più di una Wi-Fi" | persona | telefono |
+| 1 | se non è già fatto, mettere i due indirizzi nella "Rete esterna" dell'app: `docs/8-launcher.md`, "Più di una Wi-Fi" | persona | telefono |
 | 2 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
 | 3 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
 | 4 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
@@ -87,7 +87,8 @@ Aggiornato il 24/12/2026.
 - **Seconda Wi-Fi autorizzata**, su richiesta della persona. Il primo tentativo si fermava con "il file esiste già", perché Windows aveva già ricopiato la regola nel firewall di WSL. Con la versione corretta non è servito il permesso di Windows: rete e firewall erano già a posto. Dal PC, `galleria.local` risponde con l'indirizzo giusto.
 - **Launcher nuovo sull'HD**: più reti autorizzate, avviso quando il PC è su una rete non autorizzata, indirizzi da mettere nell'app. Corretti anche la cartella dell'HD tenuta aperta dopo il doppio clic, l'espulsione rifiutata scambiata per un ricollegamento, l'HD tolto e rimesso in meno di un minuto, i clic persi, il testo fuori dal riquadro e lo spazio richiesto su C. 17 prove automatiche su 17, e pagina provata con un finto HD.
 - **Errore di Claude**: il primo launcher di prova ha chiuso quello vero per 52 secondi. La galleria è rimasta accesa e non si è perso nulla. Corretto e riprovato: ora una prova lascia acceso quello vero.
-- **Non provati**: telefono dalla seconda Wi-Fi (alle 20:17 era sulla rete del cellulare), "Rete esterna" dell'app, passaggio vero del PC da una Wi-Fi all'altra, richiesta del permesso di Windows con la versione nuova, HD vero staccato e ricollegato.
+- **Telefono dalla seconda Wi-Fi: funziona.** Collegato dalla persona, che ha aperto l'app tre volte. Alle 20:29 la galleria ha ricevuto un collegamento dalla Wi-Fi e sono arrivate 8 foto, tutte sull'HD con l'impronta giusta. L'app ha usato anche l'indirizzo Tailscale, che sulla stessa Wi-Fi ora va diretto (55 ms) invece che da un server intermedio. Bastano quindi le regole normali del firewall di Windows.
+- **Non provati**: "Rete esterna" dell'app, passaggio vero del PC da una Wi-Fi all'altra, richiesta del permesso di Windows con la versione nuova, HD vero staccato e ricollegato.
 
 ### 22/12/2026
 

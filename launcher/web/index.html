@@ -21,7 +21,7 @@
 <div class="corpo">
   <nav class="passi" id="passi" aria-label="Passi">
     <button data-vista="controlli"><span class="num">1</span>Controlli</button>
-    <button data-vista="rete"><span class="num">2</span>Rete di casa</button>
+    <button data-vista="rete"><span class="num">2</span>Reti di casa</button>
     <button data-vista="cartelle"><span class="num">3</span>Cartelle</button>
     <button data-vista="anteprima"><span class="num">4</span>Anteprima</button>
     <button data-vista="avvio"><span class="num">5</span>Avvio</button>
@@ -43,7 +43,7 @@
     <section class="vista" id="vista-nuovo-disco">
       <div class="scheda">
         <h2>Questo HD non è ancora una galleria</h2>
-        <p>Il launcher lo prepara in pochi passi: controlla il PC, ti fa scegliere la rete di casa e le cartelle, poi accende la galleria.</p>
+        <p>Il launcher lo prepara in pochi passi: controlla il PC, ti fa autorizzare la rete di casa e scegliere le cartelle, poi accende la galleria.</p>
         <p class="secondario">Nulla viene cancellato o formattato: le foto che ci sono restano dove sono e si possono mostrare in galleria così come sono.</p>
         <button class="pulsante primario" data-vai="controlli">Comincia dai controlli</button>
       </div>
@@ -56,21 +56,27 @@
       <div class="scheda"><ul class="controlli" id="controlli-lista"></ul></div>
       <div class="riga">
         <button class="pulsante" id="controlli-aggiorna">Ricontrolla</button>
-        <button class="pulsante primario" id="controlli-avanti">Avanti: rete di casa</button>
+        <button class="pulsante primario" id="controlli-avanti">Avanti: reti di casa</button>
       </div>
     </section>
 
     <section class="vista" id="vista-rete">
-      <h2>Rete di casa</h2>
+      <h2>Reti di casa</h2>
+      <p class="secondario">Il telefono fa il backup quando è sulla stessa rete del PC, anche senza internet. Puoi autorizzare tutte le reti che vuoi: la galleria si apre solo lì.</p>
       <div class="scheda">
-        <p>Scegli la rete di casa: il telefono fa il backup quando è collegato a questa rete, anche senza internet.</p>
-        <p class="secondario piccolo">Windows la segnerà come <b>privata</b> e aprirà la porta della galleria solo sulle reti private: su una rete pubblica (un bar, un albergo) la galleria resta chiusa. Ti chiederà il permesso con una sua finestra.</p>
+        <h3>Dove si trova adesso questo PC</h3>
         <div class="reti" id="reti-lista"></div>
         <div class="riga" style="margin-top:14px">
-          <button class="pulsante primario" id="rete-usa" disabled>Usa questa rete</button>
+          <button class="pulsante primario nascosto" id="rete-avanti">Avanti</button>
           <button class="pulsante" id="rete-aggiorna">Aggiorna l'elenco</button>
         </div>
         <div class="messaggio nascosto" id="rete-messaggio"></div>
+      </div>
+      <div class="scheda">
+        <h3>Reti autorizzate</h3>
+        <ul class="reti-note" id="reti-note"></ul>
+        <p class="secondario piccolo"><b>Per aggiungerne una</b>, collega il PC a quella rete e torna qui. Se serve, Windows chiede il permesso con una sua finestra: la rete diventa <b>privata</b>. Autorizza solo quelle di cui ti fidi: sulle altre (un bar, un albergo) la galleria resta chiusa.</p>
+        <p class="secondario piccolo"><b>Per toglierne una</b>, collegati a quella rete e scegli <b>Rete pubblica</b> in Impostazioni di Windows › Rete e Internet › Proprietà della rete.</p>
       </div>
     </section>
 
@@ -177,13 +183,23 @@
       </div>
       <div class="scheda">
         <h3>2. Prova la rete</h3>
-        <p>Con il telefono sulla Wi-Fi di casa, inquadra questo QR: se si apre la pagina di Immich, la rete funziona.</p>
+        <p>Con il telefono sulla stessa Wi-Fi del PC, inquadra questo QR: se si apre la pagina di Immich, la rete funziona.</p>
         <div class="qr" id="qr-galleria"></div>
       </div>
       <div class="scheda">
         <h3>3. Nell'app, scrivi questo indirizzo</h3>
         <p><span class="indirizzo" id="tel-indirizzo"></span></p>
         <p class="secondario piccolo" id="tel-alternativa"></p>
+      </div>
+      <div class="scheda">
+        <h3>4. Più di una Wi-Fi, e fuori casa</h3>
+        <p>Come <b>rete locale</b> l'app ricorda una Wi-Fi sola, ma non serve cambiarla ogni volta. Su tutte le altre prova gli indirizzi della <b>rete esterna</b>, dal primo all'ultimo, e usa il primo che risponde.</p>
+        <ol class="istruzioni">
+          <li>Nell'app apri <b>Impostazioni › Rete</b> e attiva <b>Cambio automatico di URL</b>.</li>
+          <li>In <b>Rete esterna</b> metti questi indirizzi, in quest'ordine:<ol class="esterni" id="tel-esterni"></ol></li>
+          <li>L'app salva un indirizzo solo se riesce a raggiungerlo: fallo sulla stessa Wi-Fi del PC<span id="tel-esterni-ts">, con Tailscale acceso sul telefono</span>.</li>
+        </ol>
+        <p class="secondario piccolo" id="tel-esterni-nota"></p>
       </div>
       <div class="colonne2">
         <div class="scheda">
@@ -222,6 +238,7 @@
           <h3>Galleria</h3>
           <p class="stato-grande" id="pan-stato"></p>
           <p class="secondario" id="pan-indirizzi"></p>
+          <div class="messaggio avviso nascosto" id="pan-fuori"><p id="pan-fuori-testo"></p><button class="pulsante" data-vai="rete">Vai alle reti di casa</button></div>
           <div class="riga">
             <button class="pulsante primario" id="pan-avvia">Accendi</button>
             <button class="pulsante" id="pan-ferma">Spegni</button>

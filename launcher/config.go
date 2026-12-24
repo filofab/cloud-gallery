@@ -40,16 +40,45 @@ type Segreti struct {
 
 // Macchina: un file per PC in _cloud-gallery/macchine, con le scelte fatte su quel PC.
 type Macchina struct {
-	ID              string    `json:"id"`
-	Nome            string    `json:"nome"`
-	Sistema         string    `json:"sistema"`
-	ReteCasa        string    `json:"rete_casa,omitempty"`
-	Interfaccia     string    `json:"interfaccia,omitempty"`
-	AvvioAutomatico bool      `json:"avvio_automatico"`
-	Volti           string    `json:"volti,omitempty"` // "cuda", "cpu", "no"
-	PrimoUso        time.Time `json:"primo_uso"`
-	UltimoUso       time.Time `json:"ultimo_uso"`
-	Passi           []string  `json:"passi_fatti,omitempty"`
+	ID              string     `json:"id"`
+	Nome            string     `json:"nome"`
+	Sistema         string     `json:"sistema"`
+	Reti            []ReteNota `json:"reti,omitempty"`
+	ReteCasa        string     `json:"rete_casa,omitempty"` // fino al 24/12/2026 la rete era una sola: sistemaReti la porta in Reti
+	Interfaccia     string     `json:"interfaccia,omitempty"`
+	AvvioAutomatico bool       `json:"avvio_automatico"`
+	Volti           string     `json:"volti,omitempty"` // "cuda", "cpu", "no"
+	PrimoUso        time.Time  `json:"primo_uso"`
+	UltimoUso       time.Time  `json:"ultimo_uso"`
+	Passi           []string   `json:"passi_fatti,omitempty"`
+}
+
+// ReteNota: una rete autorizzata su questo PC. Qui c'è la scelta della persona; ad aprire la porta è Windows,
+// che la tiene aperta solo sulle reti private.
+type ReteNota struct {
+	Nome string    `json:"nome"`
+	Dal  time.Time `json:"dal"`
+}
+
+func (m *Macchina) conosceRete(nome string) bool {
+	for _, r := range m.Reti {
+		if strings.EqualFold(r.Nome, nome) {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Macchina) aggiungiRete(nome string, dal time.Time) {
+	if nome != "" && !m.conosceRete(nome) {
+		m.Reti = append(m.Reti, ReteNota{Nome: nome, Dal: dal})
+	}
+}
+
+// sistemaReti porta nella lista l'unica rete che si poteva scegliere nelle prime versioni.
+func (m *Macchina) sistemaReti() {
+	m.aggiungiRete(m.ReteCasa, m.PrimoUso)
+	m.ReteCasa, m.Interfaccia = "", ""
 }
 
 // StatoDB descrive l'ultima copia del database sull'HD (_cloud-gallery/stato/database.json).

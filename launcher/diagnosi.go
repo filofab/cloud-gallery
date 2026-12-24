@@ -19,6 +19,7 @@ type Problema struct {
 	Spiegazione string `json:"spiegazione"`
 	Rimedio     string `json:"rimedio,omitempty"`  // codice per /api/rimedio
 	Pulsante    string `json:"pulsante,omitempty"` // testo del pulsante
+	Vai         string `json:"vai,omitempty"`      // al posto del rimedio: la pagina da aprire
 }
 
 type Diagnosi struct {
@@ -79,12 +80,29 @@ func (a *App) diagnosi(ctx context.Context) Diagnosi {
 		add(Problema{Codice: "disco-da-controllare", Titolo: "Windows segna l'HD come da controllare",
 			Spiegazione: "Prima di usarlo serve chkdsk: vedi i controlli. Il launcher non ripara da solo."})
 	}
+	if p, ok := problemaRete(a.reti()); ok && cfg != nil && a.passoFatto("rete") {
+		add(p)
+	}
 	if inv != nil && inv.VecchiaAttivita != "" && a.passoFatto("avvio") {
 		add(Problema{Codice: "vecchia-sorveglianza", Titolo: "C'è ancora la vecchia sorveglianza",
 			Spiegazione: "L'operazione pianificata \"Cloud Gallery\" (pc\\analizza.ps1) va tolta: il launcher fa lo stesso lavoro. Windows chiederà il permesso.",
 			Rimedio:     "togli-vecchia", Pulsante: "Togli la vecchia sorveglianza"})
 	}
 	return d
+}
+
+// problemaRete: il PC è collegato solo a reti non autorizzate, quindi il telefono non trova la galleria sulla Wi-Fi.
+func problemaRete(reti []ReteVista) (Problema, bool) {
+	nomi, privata := retiFuori(reti)
+	if len(nomi) == 0 {
+		return Problema{}, false
+	}
+	p := Problema{Codice: "rete-non-autorizzata", Titolo: "Il PC è su una rete non autorizzata", Vai: "rete", Pulsante: "Vai alle reti di casa",
+		Spiegazione: "Adesso è collegato a " + strings.Join(nomi, ", ") + ". Qui la galleria è chiusa: il telefono ci arriva solo con Tailscale. Se è una rete di cui ti fidi, autorizzala."}
+	if privata {
+		p.Spiegazione = "Adesso è collegato a " + strings.Join(nomi, ", ") + ". Windows la considera già privata, quindi la galleria risponde all'indirizzo numerico ma non al nome galleria.local. Se è una rete di cui ti fidi, autorizzala."
+	}
+	return p, true
 }
 
 func (a *App) rimedio(codice string) error {

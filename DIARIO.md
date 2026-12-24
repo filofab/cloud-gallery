@@ -7,9 +7,9 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 Aggiornato il 24/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, sano, 391 GB liberi.
-- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il 24/12 l'HD è stato ricollegato e la galleria è ripartita da sola in 4 minuti. Il launcher parte da solo quando si accende il PC. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284`, `http://192.168.8.244:2284`, con Tailscale `http://100.116.163.31:2284`.
-- **Backup del telefono**: 1.478 file (873 foto, 605 video), tutti presenti sull'HD. Il 24/12 alle 19:45 è ripreso con Tailscale. Le foto stanno in `D:\immich`.
-- **Rete**: il 24/12 il PC è su una Wi-Fi diversa da quella autorizzata. Lì la galleria resta chiusa, e il telefono ci arriva solo con Tailscale: funziona, ma lentamente, perché passa da un server intermedio.
+- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
+- **Backup del telefono**: 1.494 file (882 foto, 612 video), tutti sull'HD con il peso giusto, controllati il 24/12. Le foto stanno in `D:\immich`.
+- **Reti autorizzate sul PC: due**, la prima Wi-Fi di casa e una seconda, a cui il PC è collegato dal 24/12. Il telefono non è ancora stato visto arrivare dalla seconda: finora ha usato Tailscale.
 - **Sull'HD, in `_cloud-gallery\`**: copia del database (riletta e controllata) e tutte le anteprime (3,7 GB, confrontate con le originali).
 - **Risultato dell'analisi**: nella galleria (volumi Docker `cloud-gallery-pc_*`, **da non cancellare**) e sull'HD. In `Documenti\cloud-gallery-analisi` resta solo il database del 20/12 (65 MB). Video da leggere: 1.134 su 1.170.
 - **Spazio su C del PC**: 78 GB liberi dopo la pulizia del 24/12, erano 50. Il progetto ne occupa circa 18, dentro Docker, di cui 7 per il solo programma dei volti con la scheda NVIDIA.
@@ -20,12 +20,13 @@ Aggiornato il 24/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | correggere il launcher: aperto con doppio clic dall'HD ne tiene aperta la cartella e impedisce lo stacco; dire chi usa l'HD; staccarlo anche quando lo tiene aperto solo Windows (come `pc\stacca-hd.ps1`); accorgersi di un HD staccato e ricollegato in meno di un minuto; non scambiare un'espulsione rifiutata per un ricollegamento, perché riaccende la galleria; su una Wi-Fi diversa da quella di casa mostra indirizzi che lì non funzionano e annuncia `galleria.local`, invece deve dirlo e proporre Tailscale o l'autorizzazione della rete; dire quanto spazio serve davvero su C; pulsanti che a volte perdono il clic; testo che esce dal riquadro | Claude | PC |
-| 2 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
-| 3 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
-| 4 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
-| 5 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
-| 6 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare; l'esportazione va rifatta) | tutti | pi5 |
+| 1 | collegare il telefono alla seconda Wi-Fi e aprire Immich, poi mettere i due indirizzi nella "Rete esterna" dell'app: `docs/8-launcher.md`, "Più di una Wi-Fi" | persona | telefono |
+| 2 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
+| 3 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
+| 4 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
+| 5 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
+| 6 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
+| 7 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare; l'esportazione va rifatta) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -38,6 +39,7 @@ Aggiornato il 24/12/2026.
 - **Doppioni sul disco** (circa 750 gruppi, 25 GB): non si toccano senza una richiesta esplicita.
 - **Il disco resta sul PC e il PC fa da galleria di casa** (21/12), per scelta della persona. Il telefono salva sulla Wi-Fi di casa, anche senza internet. Il Pi 3 resta senza disco.
 - **Tutto passa da Tailscale o dalla rete di casa**, nessuna porta aperta sul router. Sul PC Immich è chiuso alle reti pubbliche.
+- **Più Wi-Fi autorizzate sul PC** (24/12), per scelta della persona. L'app del telefono ne ricorda una sola: per le altre si usa la sua "Rete esterna", così non va cambiata a mano.
 - **Una sessione Claude a ogni accensione** su ogni macchina, di nome `claude-gallery-<macchina>`.
 - **Disco sul Pi 3 senza hub alimentato**: scelta della persona, dopo l'avviso sul rischio di cali di tensione.
 - **Niente PhotoSync e niente invio dal telefono al Pi 3**: la persona userà l'app Immich quando ci sarà la centrale. Immich sul Pi 3 escluso: 904 MB di RAM contro 4 GB minimi, database non su NTFS, e l'analisi del PC si riprende solo su un Immich nuovo. Nessuna app SFTP gratuita per iPhone verificata come capace di mantenere gli originali. Fino ad allora le foto restano sul telefono.
@@ -54,10 +56,12 @@ Aggiornato il 24/12/2026.
 - Con un disco staccato, la scansione di Immich ne mette tutte le foto nel cestino: usare sempre gli script, che controllano prima.
 
 - **Docker Desktop sul PC** si blocca se resta un file di collegamento rovinato in `%LOCALAPPDATA%\Docker\run`: `pc\sblocca-docker.ps1` lo sistema, e la sorveglianza lo usa da sola. Avviato dall'app Claude, Docker vede una copia separata di quella cartella: va acceso dal terminale vero.
-- Sul PC WSL è in modalità `mirrored`: la porta di Immich si apre con una regola del firewall di Hyper-V, quella normale non basta.
+- Sul PC WSL è in modalità `mirrored` e ha un firewall suo (Hyper-V). Windows ci ricopia da solo le proprie regole, con lo stesso nome: crearne lì una uguale dà "il file esiste già". Il launcher controlla e ne aggiunge una sua solo se manca.
 - **`chkdsk /spotfix` stacca il disco a forza**: Docker Desktop e WSL restano bloccati (`mkdir /run/desktop/mnt/host/d: file exists`, poi neanche `wsl -l -v` risponde). Serve riavviare il PC.
-- **Dal PC stesso** l'indirizzo Wi-Fi e quello Tailscale di Immich non rispondono mai (WSL `mirrored`): dal PC si usa `localhost`, la prova va fatta dal telefono.
-- **Fuori dalla Wi-Fi autorizzata** il telefono arriva alla galleria solo con Tailscale acceso, sul telefono e sul PC: `http://100.116.163.31:2284`.
+- **Dal PC stesso** l'indirizzo Wi-Fi e quello Tailscale di Immich non rispondono mai (WSL `mirrored`): dal PC si usa `localhost`, la prova va fatta dal telefono. Negli script meglio `127.0.0.1`: con `localhost` PowerShell prova prima IPv6, che non risponde, e sembra che Immich sia bloccato.
+- **Fuori dalle Wi-Fi autorizzate** il telefono arriva alla galleria solo con Tailscale acceso, sul telefono e sul PC: `http://100.116.163.31:2284`.
+- **L'app Immich usa la "Rete locale" solo se il nome della Wi-Fi è quello salvato.** Altrimenti prova gli indirizzi della "Rete esterna", dal primo all'ultimo (letto nel codice della v4.0.0).
+- **Il nome interno che Windows dà all'HD** cambia a ogni collegamento vero e resta uguale dopo un'espulsione rifiutata: il launcher li distingue così.
 - **Le anteprime in uso (3,4 GB) conviene tenerle sul PC**: una lettura sparsa richiede 12,6 ms dall'HD e 0,18 dal PC, e l'HD lavorerebbe a ogni pagina sfogliata. Le piccole e le grandi stanno nella stessa cartella, quindi non si possono dividere.
 - Dopo il riavvio Docker Desktop può non partire da solo: il launcher lo accende quando c'è l'HD.
 - **Se l'HD si collega con Docker già acceso, Docker non lo vede** ("bind source path does not exist"). Va riavviato Docker Desktop: il launcher se ne accorge e lo fa da solo, un paio di minuti.
@@ -80,6 +84,10 @@ Aggiornato il 24/12/2026.
 - **Spazio su C spiegato** con la cronologia di Windows, in sola lettura: il calo è del 20/12, quando sono arrivate le immagini di Immich. Oltre ai 21 GB del progetto, una decina sono aggiornamenti di altri programmi e punti di ripristino (stima per differenza). Nulla è stato cancellato.
 - **Pulizia di C chiesta e confermata dalla persona**, da 50 a 78 GB liberi: tolti il modello di Ollama (16,5 GB), la cache di DaVinci (8,9 GB) e il doppione delle anteprime in Documenti (3,1 GB), dopo aver controllato che fosse identico a quelle in uso.
 - **Il telefono non si sincronizzava**: il PC era su un'altra Wi-Fi e Tailscale sul telefono era spento. Acceso Tailscale, sono arrivati 8 file, tutti con l'impronta giusta: provato così anche l'indirizzo Tailscale.
+- **Seconda Wi-Fi autorizzata**, su richiesta della persona. Il primo tentativo si fermava con "il file esiste già", perché Windows aveva già ricopiato la regola nel firewall di WSL. Con la versione corretta non è servito il permesso di Windows: rete e firewall erano già a posto. Dal PC, `galleria.local` risponde con l'indirizzo giusto.
+- **Launcher nuovo sull'HD**: più reti autorizzate, avviso quando il PC è su una rete non autorizzata, indirizzi da mettere nell'app. Corretti anche la cartella dell'HD tenuta aperta dopo il doppio clic, l'espulsione rifiutata scambiata per un ricollegamento, l'HD tolto e rimesso in meno di un minuto, i clic persi, il testo fuori dal riquadro e lo spazio richiesto su C. 17 prove automatiche su 17, e pagina provata con un finto HD.
+- **Errore di Claude**: il primo launcher di prova ha chiuso quello vero per 52 secondi. La galleria è rimasta accesa e non si è perso nulla. Corretto e riprovato: ora una prova lascia acceso quello vero.
+- **Non provati**: telefono dalla seconda Wi-Fi (alle 20:17 era sulla rete del cellulare), "Rete esterna" dell'app, passaggio vero del PC da una Wi-Fi all'altra, richiesta del permesso di Windows con la versione nuova, HD vero staccato e ricollegato.
 
 ### 22/12/2026
 

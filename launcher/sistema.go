@@ -31,6 +31,29 @@ func (r Rete) Tailscale() bool {
 	return false
 }
 
+// Privata: le regole del firewall aprono la galleria solo sulle reti di questo tipo. Su Linux il tipo non c'è.
+func (r Rete) Privata() bool { return r.Categoria == "Private" || r.Categoria == "" }
+
+// ormaReti cambia quando il PC cambia rete: costa quasi nulla, quindi si può guardare ogni minuto.
+func ormaReti() string {
+	var b strings.Builder
+	ifs, _ := net.Interfaces()
+	for _, ifi := range ifs {
+		if ifi.Flags&net.FlagUp == 0 || ifi.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		b.WriteString(ifi.Name)
+		addrs, _ := ifi.Addrs()
+		for _, a := range addrs {
+			if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil {
+				b.WriteString(" " + n.String())
+			}
+		}
+		b.WriteString("; ")
+	}
+	return b.String()
+}
+
 // indirizzoTailscale: Tailscale usa 100.64.0.0/10.
 func indirizzoTailscale(s string) bool {
 	ip := net.ParseIP(s).To4()

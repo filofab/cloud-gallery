@@ -39,7 +39,15 @@ type App struct {
 	invOra              time.Time
 	immich              string // spento, in avvio, acceso, in arresto, errore
 	op                  *Operazione
-	mdns                *Annunciatore
+	mdns                map[string]*Annunciatore // uno per ogni rete autorizzata a cui il PC è collegato
+	mdnsMu              sync.Mutex
+	retiPC              []Rete    // reti a cui il PC è collegato, lette dal sistema
+	retiOrma            string    // cambia quando il PC cambia rete
+	retiOra             time.Time // ultima lettura
+	retiRiguarda        int       // giri in cui riguardare le reti dopo un cambio
+	retiDette           string    // ultima frase scritta nel registro
+	mirrored            bool      // WSL usa le stesse reti di Windows
+	arrivo              string    // nome interno dell'HD: cambia solo se viene ricollegato davvero
 	token               string
 	presente            bool
 	srv                 *http.Server
@@ -85,6 +93,11 @@ func nuovaApp(o Opzioni) *App {
 	}
 	if radice != "" && cartellaEsiste(radice) {
 		a.collegaDisco(radice)
+		if a.locale.Staccato {
+			// "Stacca in sicurezza" vale finché il launcher resta acceso: se riparte con l'HD collegato, la galleria serve di nuovo
+			a.locale.Staccato = false
+			a.salvaLocale()
+		}
 	}
 	logf("launcher %s acceso su %s (%s)", versione, nomePC(), sistemaOperativo())
 	return a
@@ -96,6 +109,7 @@ func (a *App) collegaDisco(radice string) {
 	defer a.mu.Unlock()
 	a.p.Radice = radice
 	a.presente = true
+	a.arrivo = arrivoDisco(radice)
 	a.cfg, a.segreti = nil, nil
 	a.copiaHD, a.copiaLetta = nil, false
 	var c Config
@@ -116,6 +130,7 @@ func (a *App) collegaDisco(radice string) {
 	m := &Macchina{ID: id, Nome: nomePC(), Sistema: sistemaOperativo(), PrimoUso: time.Now()}
 	_ = leggiJSON(a.p.CG("macchine", id+".json"), m)
 	m.ID, m.Nome, m.Sistema = id, nomePC(), sistemaOperativo()
+	m.sistemaReti()
 	a.macchina = m
 	if a.cfg == nil {
 		return
@@ -309,7 +324,10 @@ func (a *App) accendi(ctx context.Context, passo func(string)) error {
 	a.locale.FermatoAMano, a.locale.Staccato = false, false
 	a.mu.Unlock()
 	a.salvaLocale()
-	a.avviaMDNS()
+	if len(a.reti()) == 0 {
+		_ = a.aggiornaReti(ctx)
+	}
+	a.aggiornaMDNS()
 	return nil
 }
 
@@ -603,6 +621,9 @@ func (a *App) stacca(ctx context.Context, passo func(string)) error {
 		return err
 	}
 	a.discoStaccato()
+	a.mu.Lock()
+	a.arrivo = "" // espulso davvero: quando ricompare è un nuovo collegamento
+	a.mu.Unlock()
 	passo("Fatto: ora puoi staccare il cavo")
 	return nil
 }
@@ -628,6 +649,9 @@ func (a *App) aggiornaInventario(ctx context.Context) {
 	inv := raccogliInventario(ctx, radice, porta, a.prog.Prefisso, versioneImmich)
 	a.mu.Lock()
 	a.inv, a.invOra = &inv, time.Now()
+	if len(inv.Reti) > 0 {
+		a.retiPC, a.mirrored, a.retiOra = inv.Reti, inv.WSLMirrored, time.Now()
+	}
 	a.mu.Unlock()
 }
 
@@ -660,6 +684,31 @@ func (a *App) sorveglia() {
 	}
 }
 
+type mossaHD int
+
+const (
+	hdUguale    mossaHD = iota // come al giro prima, collegato o no
+	hdCollegato                // collegato adesso, oppure tolto e rimesso tra un giro e l'altro
+	hdRiapparso                // sparito per qualche secondo senza essere scollegato, come quando Windows rifiuta l'espulsione
+	hdSparito
+)
+
+// guardaHD confronta l'HD con il giro prima. "prima" e "ora" sono i nomi interni del volume, che cambiano a ogni collegamento.
+func guardaHD(trovato, presente bool, prima, ora string) mossaHD {
+	noti := prima != "" && ora != ""
+	switch {
+	case !trovato && presente:
+		return hdSparito
+	case !trovato:
+		return hdUguale
+	case !presente && noti && prima == ora:
+		return hdRiapparso
+	case !presente, noti && prima != ora:
+		return hdCollegato
+	}
+	return hdUguale
+}
+
 func (a *App) seriale() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -679,26 +728,36 @@ func (a *App) giro() {
 		return
 	}
 	ctx := context.Background()
+	a.seguiReti(ctx)
 	radice := ""
 	if s := a.seriale(); s != "" {
 		radice = trovaVolumePerSeriale(s)
 	} else if a.o.Disco != "" && cartellaEsiste(a.o.Disco) {
 		radice = a.o.Disco
 	}
+	arrivo := ""
+	if radice != "" {
+		arrivo = arrivoDisco(radice)
+	}
 	a.mu.Lock()
 	presente, staccato, fermato := a.presente, a.locale.Staccato, a.locale.FermatoAMano
+	mossa := guardaHD(radice != "", presente, a.arrivo, arrivo)
 	a.mu.Unlock()
-	switch {
-	case radice != "" && !presente:
+	switch mossa {
+	case hdRiapparso:
+		a.collegaDisco(radice)
+		reg.cambio("l'HD era sparito per un attimo, ma nessuno l'ha scollegato: " + radice)
+	case hdCollegato:
 		a.collegaDisco(radice)
 		reg.cambio("disco collegato: " + radice)
+		a.prossimoControlloHD = time.Time{} // se è stato tolto e rimesso, Docker potrebbe non vederlo più: si guarda subito
 		if staccato {
 			a.mu.Lock()
 			a.locale.Staccato = false
 			a.mu.Unlock()
 			a.salvaLocale()
 		}
-	case radice == "" && presente:
+	case hdSparito:
 		a.discoStaccato()
 		if s, _ := statoContenitore(ctx, a.prog.Server()); s == "running" {
 			avvisof("il disco è sparito senza \"Stacca in sicurezza\": fermo Immich")
@@ -746,9 +805,7 @@ func (a *App) giro() {
 		return
 	}
 	a.impostaImmich("acceso")
-	if a.mdns == nil {
-		a.avviaMDNS()
-	}
+	a.aggiornaMDNS()
 	// Immich vede ancora l'HD? Ogni 10 minuti (un file solo, che Windows tiene in memoria): se no, riavvio Docker
 	if time.Now().After(a.prossimoControlloHD) {
 		a.prossimoControlloHD = time.Now().Add(10 * time.Minute)

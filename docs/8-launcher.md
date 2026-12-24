@@ -12,15 +12,26 @@ Il programma è in `launcher/`: un solo file per Windows e uno per Linux, senza 
 | Passo | Cosa fa |
 |---|---|
 | **Controlli** | Guarda sistema, memoria, Docker, spazio, batteria, sospensione e salute dell'HD, senza cambiare nulla. Ogni voce è verde, gialla o rossa, con una spiegazione. Se Windows segna l'HD come da controllare si ferma e spiega `chkdsk`. |
-| **Rete di casa** | Scegli la rete. Windows chiede il permesso, poi la rete diventa privata e la porta della galleria si apre solo lì. Sulle reti pubbliche resta chiusa. Annuncia anche l'indirizzo `galleria.local`. |
+| **Reti di casa** | Mostra la rete a cui è collegato il PC e la autorizza. Puoi autorizzarne più di una: quelle di prima restano valide. Una rete autorizzata diventa privata per Windows, che se serve chiede il permesso. La galleria si apre solo lì e annuncia l'indirizzo `galleria.local`. Sulle reti pubbliche resta chiusa. |
 | **Cartelle** | Dove vanno le foto del telefono (di solito `immich` sull'HD) e quali cartelle dell'HD mostrare in galleria. Se togli una cartella già in galleria, avvisa: Immich mette quelle foto nel cestino. I file sull'HD non vengono toccati. |
 | **Anteprima** | Spazio occupato da foto, video e altri file, e una linea del tempo. Scegli inizio e fine trascinando la barra in basso. Le colonne passano da giorni a mesi ad anni secondo il periodo. Un clic su una colonna ingrandisce quel periodo. |
 | **Avvio** | Accende Immich e aspetta che risponda. |
-| **Telefono** | QR per scaricare l'app (App Store e Google Play), QR per provare la rete, l'indirizzo da scrivere nell'app e i passi per iPhone e Android. |
-| **Pannello** | Per le volte successive: accendi o spegni, **Stacca in sicurezza**, copia del database, avvio automatico su quel PC. |
+| **Telefono** | QR per scaricare l'app (App Store e Google Play), QR per provare la rete, l'indirizzo da scrivere nell'app, cosa mettere se usi più di una Wi-Fi e i passi per iPhone e Android. |
+| **Pannello** | Per le volte successive: accendi o spegni, **Stacca in sicurezza**, copia del database, avvio automatico su quel PC. Avvisa se il PC è su una rete non autorizzata. |
 | **Diagnosi** | Riconosce i problemi già incontrati e propone il rimedio. "Scrivi il rapporto" salva un riepilogo senza password in `_cloud-gallery\log`. |
 
 L'avvio automatico si sceglie PC per PC. Se è attivo, il launcher parte all'accesso a Windows senza aprire nulla, aspetta l'HD e accende la galleria quando c'è.
+
+## Più di una Wi-Fi
+
+**Sul PC**: collegalo alla rete nuova, apri "Reti di casa" e premi "Autorizza". Basta una volta per rete. Quando il PC passa da una rete all'altra, il launcher se ne accorge da solo entro un paio di minuti. Per togliere una rete, collegati e scegli "Rete pubblica" in Impostazioni di Windows › Rete e Internet › Proprietà della rete.
+
+**Sul telefono**: l'app Immich ricorda una sola Wi-Fi come "Rete locale", ma non serve cambiarla ogni volta. Su tutte le altre prova gli indirizzi della "Rete esterna", dal primo all'ultimo, e usa il primo che risponde.
+1. Nell'app apri Impostazioni › Rete e attiva "Cambio automatico di URL".
+2. In "Rete esterna" metti, in quest'ordine, `http://galleria.local:2284` e l'indirizzo Tailscale del PC. Li mostra la pagina "Telefono" del launcher.
+3. L'app salva un indirizzo solo se in quel momento risponde: fallo sulla stessa Wi-Fi del PC, con Tailscale acceso sul telefono.
+
+Questo comportamento è letto nel codice dell'app (Immich v4.0.0), non ancora provato su un telefono.
 
 ## Staccare l'HD
 
@@ -44,7 +55,7 @@ Se stacchi il cavo senza farlo, l'HD non ha le foto arrivate dopo l'ultima copia
 | HD, `immich\` | foto e video del telefono, originali |
 | HD, resto del disco | le vecchie foto, lette in sola lettura |
 | HD, `_cloud-gallery\` (nascosta) | impostazioni, copie del database (le ultime 3), anteprime in file `.tar`, elenco dei file per l'anteprima, registro |
-| PC | database di Immich, anteprime, modelli dei volti: più veloce, e l'HD lavora meno. Occupa circa 17 GB di `C:` con una scheda NVIDIA (misurato con 10.900 file), circa 11 senza (stima) |
+| PC | database di Immich, anteprime, modelli dei volti: più veloce, e l'HD lavora meno. Occupa circa 18 GB di `C:` con una scheda NVIDIA (misurato con 10.900 file), circa 11 senza (stima) |
 
 **La galleria segue il disco.** All'avvio il launcher confronta il database del PC con la copia sull'HD. Se l'ultima copia l'ha fatta quel PC, riparte subito. Altrimenti rimette quella dell'HD e controlla che i conti tornino. Su un PC nuovo copia anche le anteprime dall'HD. Se un ripristino non torna, si ferma e non perde nulla.
 
@@ -62,6 +73,8 @@ La copia del database si fa da sola quando il telefono ha finito di mandare foto
 
 - Docker Desktop bloccato da un file di collegamento rovinato: lo sistema e lo riaccende.
 - Docker che non vede l'HD, perché collegato dopo l'accensione, dopo `chkdsk` o uno stacco brusco: prima di accendere Immich lo controlla, riavvia Docker Desktop e riprova. Si ferma un momento anche l'altro Immich del PC, se c'è.
+- PC su una rete non autorizzata: lo dicono il pannello e la diagnosi, con il pulsante per andare alle reti.
+- HD staccato e ricollegato in fretta: lo capisce dal nome interno che Windows dà al disco a ogni collegamento. Così non lo confonde con un'espulsione rifiutata, dopo la quale la galleria deve restare spenta.
 - Servizio dei volti che non parte sulla scheda NVIDIA: si può passare al processore.
 - HD da controllare, porta occupata, Immich che non risponde (con le ultime righe del suo registro).
 
@@ -70,6 +83,7 @@ La copia del database si fa da sola quando il telefono ha finito di mandare foto
 - Non formatta, non cancella foto e non tocca un altro Immich: usa nomi, volumi e porta propri.
 - Ogni modifica a Windows (rete privata, firewall, togliere la vecchia attività) chiede il permesso di Windows.
 - La pagina risponde solo dal PC stesso. Immich resta chiuso sulle reti pubbliche.
+- Le regole del firewall valgono per tutte le reti private, quindi si scrivono una volta sola. Windows le ricopia da solo nel firewall di WSL, con lo stesso nome: il launcher controlla e ne aggiunge una sua solo se mancano.
 - Immich non si aggiorna da solo: la versione è scritta sull'HD.
 
 ## Per chi sviluppa
@@ -82,6 +96,8 @@ La copia del database si fa da sola quando il telefono ha finito di mandare foto
 | `avvia-galleria.exe --prepara-prova C:\cartella` | prepara un finto HD con una copia del database, per provare un "PC nuovo" |
 | `avvia-galleria.exe --progetto prova --qui --disco C:\cartella` | launcher di prova, con progetto Docker, porta e stato separati dalla galleria vera |
 | `avvia-galleria.exe --passaggio <repo>\pc` | una volta sola: porta sul launcher la galleria accesa con `pc\analizza.ps1` |
+
+Un launcher di prova (`--progetto`) lascia acceso quello vero.
 
 Il programma va avviato dal terminale vero, non dall'app di Claude: l'app vede una copia separata di `%LOCALAPPDATA%` e del registro.
 

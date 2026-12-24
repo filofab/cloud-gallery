@@ -68,10 +68,17 @@ func main() {
 func avviaLauncher(o Opzioni) {
 	locale := cartellaLocale()
 	_ = os.MkdirAll(locale, 0o755)
+	if o.Disco != "" {
+		if p, err := filepath.Abs(o.Disco); err == nil {
+			o.Disco = p
+		}
+	}
+	_ = os.Chdir(locale) // aperto con doppio clic, il programma resterebbe "dentro" l'HD e impedirebbe di staccarlo
 	reg.impostaLocale(filepath.Join(locale, "launcher.log"))
 
 	// Se un launcher è già acceso su questo PC basta aprire la sua pagina (o sostituirlo, se è più vecchio).
-	if v, ok := launcherAcceso(); ok {
+	// Una prova non tocca mai quello vero.
+	if v, ok := launcherAcceso(); ok && o.Progetto == "" {
 		if !piuNuova(versione, v) {
 			if !o.Sorveglia && !o.NonAprire {
 				_ = apriBrowser(indirizzoPannello())

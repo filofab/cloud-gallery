@@ -1,8 +1,21 @@
 # Inventario del PC per il launcher di Cloud Gallery: sola lettura, non cambia nulla.
-# Scrive un JSON nel file indicato da -Uscita (UTF-8 senza BOM).
-param([string]$Disco = '', [Parameter(Mandatory = $true)][string]$Uscita)
+# Scrive un JSON nel file indicato da -Uscita (UTF-8 senza BOM). Con -SoloReti dice solo a quali reti è collegato: è molto più veloce.
+param([string]$Disco = '', [switch]$SoloReti, [Parameter(Mandatory = $true)][string]$Uscita)
 $ErrorActionPreference = 'SilentlyContinue'
 $r = [ordered]@{}
+
+$wslconfig = Join-Path $env:USERPROFILE '.wslconfig'
+$r.wslMirrored = [bool]((Test-Path $wslconfig) -and ((Get-Content $wslconfig -Raw) -match '(?im)^\s*networkingMode\s*=\s*mirrored'))
+$r.reti = @(Get-NetConnectionProfile | ForEach-Object {
+        $ip = @(Get-NetIPAddress -InterfaceIndex $_.InterfaceIndex -AddressFamily IPv4 |
+                Where-Object { $_.PrefixOrigin -ne 'WellKnown' -and $_.IPAddress -notlike '169.254.*' } | ForEach-Object { [string]$_.IPAddress })
+        [ordered]@{ nome = [string]$_.Name; interfaccia = [string]$_.InterfaceAlias; indice = [int]$_.InterfaceIndex
+            categoria = [string]$_.NetworkCategory; ipv4 = $ip; internet = [string]$_.IPv4Connectivity }
+    })
+if ($SoloReti) {
+    [IO.File]::WriteAllText($Uscita, ($r | ConvertTo-Json -Depth 5 -Compress), (New-Object Text.UTF8Encoding $false))
+    exit
+}
 
 $os = Get-CimInstance Win32_OperatingSystem
 $r.sistema = [string]$os.Caption
@@ -35,15 +48,6 @@ if ($guid) {
 $sys = Get-Volume -DriveLetter ($env:SystemDrive.Substring(0, 1))
 $r.liberoSistema = [int64]$sys.SizeRemaining
 $r.nvidia = [bool](Get-CimInstance Win32_VideoController | Where-Object { $_.Name -match 'NVIDIA' })
-$wslconfig = Join-Path $env:USERPROFILE '.wslconfig'
-$r.wslMirrored = [bool]((Test-Path $wslconfig) -and ((Get-Content $wslconfig -Raw) -match '(?im)^\s*networkingMode\s*=\s*mirrored'))
-
-$r.reti = @(Get-NetConnectionProfile | ForEach-Object {
-        $ip = @(Get-NetIPAddress -InterfaceIndex $_.InterfaceIndex -AddressFamily IPv4 |
-                Where-Object { $_.PrefixOrigin -ne 'WellKnown' -and $_.IPAddress -notlike '169.254.*' } | ForEach-Object { [string]$_.IPAddress })
-        [ordered]@{ nome = [string]$_.Name; interfaccia = [string]$_.InterfaceAlias; indice = [int]$_.InterfaceIndex
-            categoria = [string]$_.NetworkCategory; ipv4 = $ip; internet = [string]$_.IPv4Connectivity }
-    })
 
 if ($Disco) {
     $lettera = $Disco.Substring(0, 1)

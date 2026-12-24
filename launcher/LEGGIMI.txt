@@ -8,7 +8,8 @@ Per accenderla su un PC:
 
 Si apre una pagina nel browser, visibile solo da quel PC. La pagina:
   1. controlla che il PC possa fare da galleria, senza cambiare nulla;
-  2. ti fa scegliere la rete di casa (Windows chiede il permesso);
+  2. ti fa autorizzare la rete di casa (Windows chiede il permesso).
+     Se porti il PC altrove, puoi autorizzare anche altre reti;
   3. mostra cartelle, spazio occupato e una linea del tempo;
   4. accende Immich e spiega cosa fare sul telefono, con dei QR.
 

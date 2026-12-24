@@ -30,4 +30,4 @@ Per chi tiene il disco attaccato a un PC Windows invece che a un Raspberry. Il t
 - Su iPhone il backup in background parte quando lo decide iOS. Aprire l'app Immich sulla Wi-Fi di casa lo fa partire subito.
 - Prima di staccare il disco: `analizza.ps1 ferma`, poi "Rimozione sicura". Per riaccendere: `analizza.ps1 avvia`. Se lo stacchi senza fermare, la sorveglianza ferma Immich entro un minuto e lo riaccende quando torna.
 - **Non cancellare dal telefono** finché le foto non sono anche su un secondo disco.
-- Docker Desktop su questo PC usa WSL in modalità `mirrored`: per questo la porta si apre con una regola del firewall di Hyper-V e non con quella normale. Per lo stesso motivo il PC non raggiunge Immich dal proprio indirizzo Wi-Fi o Tailscale (dal PC usa `http://localhost:2284`): la prova va fatta dal telefono.
+- Docker Desktop su questo PC usa WSL in modalità `mirrored`, che ha un firewall suo (Hyper-V). Windows ci ricopia da solo le proprie regole, con lo stesso nome. Con questa modalità il PC non raggiunge Immich dal proprio indirizzo Wi-Fi o Tailscale (dal PC usa `http://localhost:2284`): la prova va fatta dal telefono.

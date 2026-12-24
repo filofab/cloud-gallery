@@ -85,10 +85,10 @@ func Valuta(inv Inventario) []Controllo {
 		add(Controllo{ID: "spazio-pc", Titolo: "Spazio sul disco del PC", Esito: EsitoAttenzione, Valore: "non si sa"})
 	case lib >= 15:
 		add(Controllo{ID: "spazio-pc", Titolo: "Spazio sul disco del PC", Esito: EsitoOK, Valore: fmt.Sprintf("%.0f GB liberi", lib),
-			Spiegazione: "Sul PC restano programmi, database e anteprime: le foto stanno sull'HD."})
+			Spiegazione: "Sul PC la galleria tiene programmi, database e anteprime: circa 11 GB, o 18 con i volti sulla scheda NVIDIA. Le foto stanno sull'HD."})
 	case lib >= 8:
 		add(Controllo{ID: "spazio-pc", Titolo: "Spazio sul disco del PC", Esito: EsitoAttenzione, Valore: fmt.Sprintf("%.0f GB liberi", lib),
-			Spiegazione: "Basta solo se Docker e Immich sono già sul PC. Per installarli servono circa 15 GB."})
+			Spiegazione: "Basta solo se Docker e Immich sono già sul PC. Per installarli servono circa 15 GB, o 22 con i volti sulla scheda NVIDIA."})
 	default:
 		add(Controllo{ID: "spazio-pc", Titolo: "Spazio sul disco del PC", Esito: EsitoBlocca, Valore: fmt.Sprintf("%.1f GB liberi", lib),
 			Spiegazione: "Troppo poco: con il disco del PC pieno Windows e Docker smettono di funzionare.",

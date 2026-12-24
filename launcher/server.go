@@ -160,18 +160,25 @@ func (a *App) avviaServer() error {
 		return map[string]any{"controlli": c, "peggiore": Peggiore(c), "ora": time.Now()}, nil
 	})
 	get("/api/reti", func(r *http.Request) (any, error) {
-		if a.inv == nil {
-			a.aggiornaInventario(r.Context())
+		err := a.aggiornaReti(r.Context())
+		a.mu.Lock()
+		note := []ReteNota{}
+		if a.macchina != nil {
+			note = append(note, a.macchina.Reti...)
 		}
-		return map[string]any{"reti": a.reti(), "indirizzi": a.indirizzi()}, nil
+		a.mu.Unlock()
+		if err != nil && len(a.reti()) == 0 {
+			return nil, fmt.Errorf("non riesco a leggere le reti di questo PC: %v", err)
+		}
+		return map[string]any{"reti": a.reti(), "note": note}, nil
 	})
 	post("/api/rete", func(r *http.Request) (any, error) {
 		var q struct{ Interfaccia string }
 		if err := leggiCorpo(r, &q); err != nil {
 			return nil, err
 		}
-		return ok(), a.esegui("Scelgo la rete di casa", func(ctx context.Context, passo func(string)) error {
-			return a.scegliRete(ctx, q.Interfaccia, passo)
+		return ok(), a.esegui("Autorizzo la rete", func(ctx context.Context, passo func(string)) error {
+			return a.autorizzaRete(ctx, q.Interfaccia, passo)
 		})
 	})
 	get("/api/cartelle", func(r *http.Request) (any, error) { return a.vistaCartelle() })

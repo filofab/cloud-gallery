@@ -69,6 +69,7 @@ func collegaConsole() {
 
 func avviaStaccato(exe string, arg ...string) error {
 	c := exec.Command(exe, arg...)
+	c.Dir = filepath.Dir(exe) // mai la cartella dell'HD: la terrebbe aperta
 	c.SysProcAttr = &syscall.SysProcAttr{
 		CreationFlags: windows.DETACHED_PROCESS | windows.CREATE_NEW_PROCESS_GROUP,
 	}
@@ -150,6 +151,24 @@ func trovaVolumePerSeriale(seriale string) string {
 	return ""
 }
 
+// arrivoDisco è il nome interno del volume, per esempio \Device\HarddiskVolume7. Windows ne dà uno nuovo a ogni
+// collegamento, ma lo lascia uguale se rifiuta un'espulsione e la lettera sparisce per qualche secondo.
+func arrivoDisco(radice string) string {
+	lettera := filepath.VolumeName(radice)
+	if len(lettera) != 2 {
+		return ""
+	}
+	p, err := windows.UTF16PtrFromString(lettera)
+	if err != nil {
+		return ""
+	}
+	buf := make([]uint16, 512)
+	if n, err := windows.QueryDosDevice(p, &buf[0], uint32(len(buf))); err != nil || n == 0 {
+		return ""
+	}
+	return windows.UTF16ToString(buf)
+}
+
 func spazioDisco(dir string) (totale, libero int64, err error) {
 	p, err := windows.UTF16PtrFromString(dir)
 	if err != nil {
@@ -225,6 +244,23 @@ func scriptTemporaneo(nome, contenuto string) (string, error) {
 }
 
 func inventarioSistema(radice string) (Inventario, error) {
+	ctx, annulla := context.WithTimeout(context.Background(), 90*time.Second)
+	defer annulla()
+	if radice != "" {
+		return leggiInventario(ctx, "-Disco", radiceDi(radice))
+	}
+	return leggiInventario(ctx)
+}
+
+// retiSistema: a quali reti è collegato il PC, e se WSL usa le stesse.
+func retiSistema(ctx context.Context) ([]Rete, bool, error) {
+	ctx, annulla := context.WithTimeout(ctx, 30*time.Second)
+	defer annulla()
+	inv, err := leggiInventario(ctx, "-SoloReti")
+	return inv.Reti, inv.WSLMirrored, err
+}
+
+func leggiInventario(ctx context.Context, opzioni ...string) (Inventario, error) {
 	var inv Inventario
 	script, err := scriptTemporaneo("inventario.ps1", scriptInventario)
 	if err != nil {
@@ -232,12 +268,7 @@ func inventarioSistema(radice string) (Inventario, error) {
 	}
 	uscita := filepath.Join(filepath.Dir(script), fmt.Sprintf("inventario-%d.json", time.Now().UnixNano()))
 	defer os.Remove(uscita)
-	ctx, annulla := context.WithTimeout(context.Background(), 90*time.Second)
-	defer annulla()
-	arg := []string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Uscita", uscita}
-	if radice != "" {
-		arg = append(arg, "-Disco", radiceDi(radice))
-	}
+	arg := append([]string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Uscita", uscita}, opzioni...)
 	if out, err := comandoCtx(ctx, "powershell.exe", arg...).CombinedOutput(); err != nil {
 		return inv, fmt.Errorf("%v: %s", err, strings.TrimSpace(string(out)))
 	}
@@ -248,8 +279,25 @@ func inventarioSistema(radice string) (Inventario, error) {
 }
 
 // comeAmministratore esegue un'azione che chiede il permesso di Windows (la finestra di controllo account).
-// La richiesta e la risposta passano da file JSON: niente parametri da mettere tra virgolette.
 func comeAmministratore(azione string, dati map[string]any) (map[string]any, error) {
+	return azioneWindows(azione, dati, 10*time.Minute, func(ctx context.Context, script, richiesta string) error {
+		q := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
+		interno := fmt.Sprintf(`-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%s" -Richiesta "%s"`, script, richiesta)
+		esterno := fmt.Sprintf("try { $p = Start-Process -FilePath powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList %s; exit $p.ExitCode } catch { exit 1223 }", q(interno))
+		return comandoCtx(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", esterno).Run()
+	})
+}
+
+// senzaPermessi esegue un'azione in sola lettura dello stesso script, con i permessi normali.
+func senzaPermessi(azione string, dati map[string]any) (map[string]any, error) {
+	return azioneWindows(azione, dati, time.Minute, func(ctx context.Context, script, richiesta string) error {
+		return comandoCtx(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Richiesta", richiesta).Run()
+	})
+}
+
+// azioneWindows passa la richiesta e la risposta con file JSON: niente parametri da mettere tra virgolette.
+// Se lo script si ferma a metà, la risposta dice comunque cosa ha già fatto.
+func azioneWindows(azione string, dati map[string]any, attesa time.Duration, lancia func(ctx context.Context, script, richiesta string) error) (map[string]any, error) {
 	script, err := scriptTemporaneo("amministratore.ps1", scriptAmministratore)
 	if err != nil {
 		return nil, err
@@ -268,12 +316,9 @@ func comeAmministratore(azione string, dati map[string]any) (map[string]any, err
 	if err := scriviJSON(richiesta, dati); err != nil {
 		return nil, err
 	}
-	q := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
-	interno := fmt.Sprintf(`-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%s" -Richiesta "%s"`, script, richiesta)
-	esterno := fmt.Sprintf("try { $p = Start-Process -FilePath powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList %s; exit $p.ExitCode } catch { exit 1223 }", q(interno))
-	ctx, annulla := context.WithTimeout(context.Background(), 10*time.Minute)
+	ctx, annulla := context.WithTimeout(context.Background(), attesa)
 	defer annulla()
-	err = comandoCtx(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", esterno).Run()
+	err = lancia(ctx, script, richiesta)
 	var r map[string]any
 	if e := leggiJSON(esito, &r); e != nil {
 		var ee *exec.ExitError
@@ -281,9 +326,9 @@ func comeAmministratore(azione string, dati map[string]any) (map[string]any, err
 			return nil, errors.New("permesso non concesso: non è cambiato nulla")
 		}
 		if err != nil {
-			return nil, fmt.Errorf("l'azione come amministratore non è riuscita: %v", err)
+			return nil, fmt.Errorf("l'azione di Windows non è riuscita: %v", err)
 		}
-		return nil, errors.New("l'azione come amministratore non ha risposto")
+		return nil, errors.New("l'azione di Windows non ha risposto")
 	}
 	if m, ok := r["errore"].(string); ok && m != "" {
 		return r, errors.New(m)
@@ -317,7 +362,7 @@ func espelliDisco(radice string, pnp string) error {
 		tentativi = append(tentativi, genitore)
 	}
 	tentativi = append(tentativi, disco)
-	var ultimo error
+	var primo error // il rifiuto che conta è il primo: il secondo tentativo risponde quasi sempre "richiesta non valida"
 	for _, dev := range tentativi {
 		var veto uint32
 		nome := make([]uint16, 512)
@@ -330,9 +375,11 @@ func espelliDisco(radice string, pnp string) error {
 		if motivo == "" {
 			motivo = fmt.Sprintf("codice %d/%d", r, veto)
 		}
-		ultimo = &ErroreEspulsione{Motivo: motivo, Chi: chi, Veto: veto}
+		if primo == nil {
+			primo = &ErroreEspulsione{Motivo: motivo, Chi: chi, Veto: veto}
+		}
 	}
-	return ultimo
+	return primo
 }
 
 type ErroreEspulsione struct {

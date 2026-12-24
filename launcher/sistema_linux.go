@@ -29,6 +29,7 @@ func collegaConsole() {}
 
 func avviaStaccato(exe string, arg ...string) error {
 	c := exec.Command(exe, arg...)
+	c.Dir = filepath.Dir(exe) // mai la cartella dell'HD: la terrebbe aperta
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	if err := c.Start(); err != nil {
 		return err
@@ -120,6 +121,9 @@ func trovaVolumePerSeriale(seriale string) string {
 	return ""
 }
 
+// arrivoDisco: su Linux non c'è un nome che cambi a ogni collegamento.
+func arrivoDisco(string) string { return "" }
+
 func spazioDisco(dir string) (totale, libero int64, err error) {
 	var s syscall.Statfs_t
 	if err := syscall.Statfs(dir, &s); err != nil {
@@ -198,6 +202,13 @@ func inventarioSistema(radice string) (Inventario, error) {
 		inv.Disco = d
 	}
 	return inv, nil
+}
+
+// retiSistema: le reti su Linux sono da fare (fase 3).
+func retiSistema(context.Context) ([]Rete, bool, error) { return nil, false, nil }
+
+func senzaPermessi(azione string, dati map[string]any) (map[string]any, error) {
+	return nil, errors.New("su Linux questa azione non è ancora pronta (fase 3)")
 }
 
 func comeAmministratore(azione string, dati map[string]any) (map[string]any, error) {

@@ -20,25 +20,23 @@ import (
 type ReteVista struct {
 	Rete
 	DiTailscale bool   `json:"tailscale"`
-	Scelta      bool   `json:"scelta"`
+	Autorizzata bool   `json:"autorizzata"` // scelta dalla persona, e Windows la considera privata
 	Privata     bool   `json:"privata"`
 	Indirizzo   string `json:"indirizzo"`
 }
 
-// reti: le connessioni del PC, con quella di casa segnata.
+// reti: le reti a cui il PC è collegato adesso.
 func (a *App) reti() []ReteVista {
 	a.mu.Lock()
-	inv, m := a.inv, a.macchina
-	a.mu.Unlock()
-	if inv == nil {
-		return nil
-	}
-	var out []ReteVista
-	for _, r := range inv.Reti {
-		v := ReteVista{Rete: r, DiTailscale: r.Tailscale(), Privata: r.Categoria == "Private" || r.Categoria == ""}
-		if m != nil && m.Interfaccia != "" && strings.EqualFold(m.Interfaccia, r.Interfaccia) {
-			v.Scelta = true
-		}
+	defer a.mu.Unlock()
+	return vediReti(a.retiPC, a.macchina)
+}
+
+func vediReti(reti []Rete, m *Macchina) []ReteVista {
+	out := []ReteVista{}
+	for _, r := range reti {
+		v := ReteVista{Rete: r, DiTailscale: r.Tailscale(), Privata: r.Privata()}
+		v.Autorizzata = !v.DiTailscale && v.Privata && m != nil && m.conosceRete(r.Nome)
 		if len(r.IPv4) > 0 {
 			v.Indirizzo = r.IPv4[0]
 		}
@@ -47,60 +45,172 @@ func (a *App) reti() []ReteVista {
 	return out
 }
 
-// scegliRete rende privata la rete di casa e apre la porta di Immich solo sulle reti private.
-// Chiede il permesso di Windows: la persona vede la finestra e dice sì o no.
-func (a *App) scegliRete(ctx context.Context, interfaccia string, passo func(string)) error {
-	a.aggiornaInventario(ctx)
+// aggiornaReti chiede al sistema a quali reti è collegato il PC: un secondo, contro i dieci dell'inventario intero.
+func (a *App) aggiornaReti(ctx context.Context) error {
+	orma := ormaReti()
+	reti, mirrored, err := retiSistema(ctx)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.retiOra = time.Now()
+	if err != nil {
+		return err
+	}
+	a.retiPC, a.mirrored, a.retiOrma = reti, mirrored, orma
+	return nil
+}
+
+// seguiReti si accorge che il PC ha cambiato rete, per esempio un portatile portato in un'altra casa.
+// Windows impiega un po' a riconoscere la rete nuova: dopo un cambio si riguarda per qualche giro.
+func (a *App) seguiReti(ctx context.Context) {
+	orma := ormaReti()
+	a.mu.Lock()
+	if orma != a.retiOrma {
+		a.retiRiguarda = 3
+	}
+	serve := a.retiRiguarda > 0 || time.Since(a.retiOra) > 10*time.Minute
+	if a.retiRiguarda > 0 {
+		a.retiRiguarda--
+	}
+	a.mu.Unlock()
+	if !serve || a.aggiornaReti(ctx) != nil {
+		return
+	}
+	a.mu.Lock()
+	frase := descriviReti(vediReti(a.retiPC, a.macchina))
+	nuova := frase != a.retiDette
+	a.retiDette = frase
+	a.mu.Unlock()
+	if nuova {
+		logf("rete del PC: %s", frase)
+	}
+}
+
+// retiFuori: se il PC è collegato solo a reti non autorizzate, dice quali e se Windows le considera private.
+func retiFuori(reti []ReteVista) (nomi []string, privata bool) {
+	for _, r := range reti {
+		switch {
+		case r.DiTailscale:
+		case r.Autorizzata:
+			return nil, false
+		default:
+			nomi = append(nomi, r.Nome)
+			privata = privata || r.Privata
+		}
+	}
+	return nomi, privata
+}
+
+func descriviReti(reti []ReteVista) string {
+	var out []string
+	for _, r := range reti {
+		if r.DiTailscale {
+			continue
+		}
+		stato := "non autorizzata"
+		if r.Autorizzata {
+			stato = "autorizzata"
+		}
+		out = append(out, r.Nome+" ("+stato+")")
+	}
+	if len(out) == 0 {
+		return "nessuna"
+	}
+	return strings.Join(out, ", ")
+}
+
+// autorizzaRete aggiunge una rete a quelle di casa. Le altre restano valide: sul PC se ne possono autorizzare quante si vuole.
+func (a *App) autorizzaRete(ctx context.Context, interfaccia string, passo func(string)) error {
+	if err := a.aggiornaReti(ctx); err != nil {
+		return fmt.Errorf("non riesco a leggere le reti di questo PC: %v", err)
+	}
 	var scelta *Rete
-	for _, r := range a.inv.Reti {
+	a.mu.Lock()
+	for _, r := range a.retiPC {
 		if strings.EqualFold(r.Interfaccia, interfaccia) {
 			r := r
 			scelta = &r
 		}
 	}
+	a.mu.Unlock()
 	if scelta == nil {
 		return fmt.Errorf("la rete %q non è più collegata", interfaccia)
+	}
+	if scelta.Tailscale() {
+		return errors.New("Tailscale è già un collegamento privato: non serve autorizzarlo")
 	}
 	if a.o.Progetto != "" {
 		passo("Prova: rete salvata senza toccare rete privata e firewall")
 	} else if sistemaOperativo() == "windows" {
-		passo("Windows chiede il permesso: rispondi Sì nella finestra che si apre")
-		exe := filepath.Join(cartellaLocale(), nomeEseguibileLocale())
-		porta := 2284
-		if a.cfg != nil {
-			porta = a.cfg.Porta
-		}
-		r, err := comeAmministratore("rete", map[string]any{
-			"indice": scelta.Indice, "porta": porta, "mirrored": a.inv.WSLMirrored, "programma": exe,
-		})
-		if err != nil {
+		if err := a.apriRete(*scelta, passo); err != nil {
 			return err
-		}
-		if fatti, ok := r["fatto"].([]any); ok {
-			for _, f := range fatti {
-				passo(fmt.Sprint(f))
-			}
 		}
 	}
 	a.mu.Lock()
-	a.macchina.ReteCasa, a.macchina.Interfaccia = scelta.Nome, scelta.Interfaccia
+	if a.macchina == nil {
+		a.mu.Unlock()
+		return errNessunDisco
+	}
+	a.macchina.aggiungiRete(scelta.Nome, time.Now())
+	acceso := a.immich == "acceso"
 	a.mu.Unlock()
 	a.salvaMacchina()
 	a.segnaPasso("rete")
-	logf("rete di casa: %s (%s)", scelta.Nome, scelta.Interfaccia)
-	a.fermaMDNS()
-	a.avviaMDNS()
-	a.aggiornaInventario(ctx)
+	logf("rete autorizzata: %s (%s)", scelta.Nome, scelta.Interfaccia)
+	_ = a.aggiornaReti(ctx)
+	if acceso {
+		a.aggiornaMDNS()
+	}
+	passo("Fatto: " + scelta.Nome + " è autorizzata. Le reti autorizzate prima restano valide.")
 	return nil
+}
+
+// apriRete guarda senza permessi se rete e firewall sono già a posto, e chiede quello di Windows solo se manca qualcosa.
+func (a *App) apriRete(r Rete, passo func(string)) error {
+	a.mu.Lock()
+	porta, mirrored := 2284, a.mirrored
+	if a.cfg != nil {
+		porta = a.cfg.Porta
+	}
+	a.mu.Unlock()
+	dati := func() map[string]any {
+		return map[string]any{"indice": r.Indice, "porta": porta, "mirrored": mirrored,
+			"programma": filepath.Join(cartellaLocale(), nomeEseguibileLocale())}
+	}
+	if e, err := senzaPermessi("controlla-rete", dati()); err == nil {
+		manca := frasi(e, "manca")
+		if len(manca) == 0 {
+			passo("Windows la considera già privata e la galleria è già aperta solo lì: non serve il permesso")
+			return nil
+		}
+		logf("  da sistemare: %s", strings.Join(manca, "; "))
+	}
+	passo("Windows chiede il permesso: rispondi Sì nella finestra che si apre")
+	e, err := comeAmministratore("rete", dati())
+	for _, f := range frasi(e, "fatto") { // anche se poi qualcosa non è riuscito
+		passo(f)
+	}
+	return err
+}
+
+// frasi legge un elenco di testi dalla risposta di uno script.
+func frasi(r map[string]any, chiave string) []string {
+	var out []string
+	voci, _ := r[chiave].([]any)
+	for _, v := range voci {
+		out = append(out, fmt.Sprint(v))
+	}
+	return out
 }
 
 // Indirizzi con cui il telefono raggiunge la galleria.
 type Indirizzi struct {
 	Nome      string   `json:"nome"`      // http://galleria.local:2284
-	Casa      []string `json:"casa"`      // http://192.168.1.20:2284
+	Casa      []string `json:"casa"`      // http://192.168.1.20:2284, solo dalle reti autorizzate
 	Tailscale []string `json:"tailscale"` // http://100.x.y.z:2284
 	MDNS      bool     `json:"mdns"`
-	ReteCasa  string   `json:"reteCasa"`
+	Reti      []string `json:"reti"`    // reti autorizzate a cui il PC è collegato adesso
+	Fuori     []string `json:"fuori"`   // se non ce n'è nessuna: le reti, non autorizzate, a cui è collegato
+	Privata   bool     `json:"privata"` // tra quelle di Fuori ce n'è una che Windows considera già privata
 }
 
 func (a *App) indirizzi() Indirizzi {
@@ -111,57 +221,86 @@ func (a *App) indirizzi() Indirizzi {
 		return ind
 	}
 	porta := a.cfg.Porta
-	if a.mdns != nil {
-		ind.Nome = fmt.Sprintf("http://%s:%d", strings.TrimSuffix(a.mdns.Nome(), "."), porta)
-		ind.MDNS = true
-	}
-	if a.macchina != nil {
-		ind.ReteCasa = a.macchina.ReteCasa
-		for _, ip := range indirizziRete(a.macchina.Interfaccia) {
-			ind.Casa = append(ind.Casa, fmt.Sprintf("http://%s:%d", ip, porta))
+	for _, m := range a.mdns {
+		nome := fmt.Sprintf("http://%s:%d", strings.TrimSuffix(m.Nome(), "."), porta)
+		if ind.Nome == "" || nome < ind.Nome {
+			ind.Nome, ind.MDNS = nome, true
 		}
 	}
-	if a.inv != nil {
-		for _, r := range a.inv.Reti {
-			if r.Tailscale() {
-				for _, ip := range r.IPv4 {
-					ind.Tailscale = append(ind.Tailscale, fmt.Sprintf("http://%s:%d", ip, porta))
-				}
+	reti := vediReti(a.retiPC, a.macchina)
+	for _, r := range reti {
+		ips := indirizziRete(r.Interfaccia)
+		switch {
+		case r.DiTailscale:
+			for _, ip := range r.IPv4 {
+				ind.Tailscale = append(ind.Tailscale, fmt.Sprintf("http://%s:%d", ip, porta))
+			}
+		case r.Autorizzata:
+			ind.Reti = append(ind.Reti, r.Nome)
+			for _, ip := range ips {
+				ind.Casa = append(ind.Casa, fmt.Sprintf("http://%s:%d", ip, porta))
 			}
 		}
 	}
+	ind.Fuori, ind.Privata = retiFuori(reti)
 	return ind
 }
 
 // ---------- galleria.local (mDNS) ----------
 
-func (a *App) avviaMDNS() {
+// aggiornaMDNS annuncia galleria.local su ogni rete autorizzata a cui il PC è collegato adesso, e smette sulle altre.
+// Se cambia l'indirizzo del PC si ricomincia: Windows dimentica l'iscrizione al gruppo mDNS.
+func (a *App) aggiornaMDNS() {
+	a.mdnsMu.Lock()
+	defer a.mdnsMu.Unlock()
+	voglio := map[string]string{} // rete e indirizzi -> interfaccia
+	nome := "galleria"
 	a.mu.Lock()
-	if a.mdns != nil || a.macchina == nil || a.macchina.Interfaccia == "" || a.cfg == nil || os.Getenv("CG_NO_MDNS") != "" {
-		a.mu.Unlock()
-		return
+	if a.cfg != nil && os.Getenv("CG_NO_MDNS") == "" {
+		if a.cfg.NomeInRete != "" {
+			nome = a.cfg.NomeInRete
+		}
+		for _, r := range vediReti(a.retiPC, a.macchina) {
+			if ips := indirizziRete(r.Interfaccia); r.Autorizzata && len(ips) > 0 {
+				voglio[fmt.Sprint(r.Interfaccia, " ", r.Nome, " ", ips)] = r.Interfaccia
+			}
+		}
 	}
-	nome, interfaccia := a.cfg.NomeInRete, a.macchina.Interfaccia
+	ora := a.mdns
 	a.mu.Unlock()
-	if nome == "" {
-		nome = "galleria"
+
+	dopo := map[string]*Annunciatore{}
+	for chiave, m := range ora {
+		if _, resta := voglio[chiave]; resta {
+			dopo[chiave] = m
+		} else {
+			m.Ferma()
+		}
 	}
-	m, err := avviaAnnunciatore(nome, interfaccia)
-	if err != nil {
-		reg.cambio("galleria.local non disponibile: " + err.Error())
-		return
+	for chiave, interfaccia := range voglio {
+		if dopo[chiave] != nil {
+			continue
+		}
+		m, err := avviaAnnunciatore(nome, interfaccia)
+		if err != nil {
+			reg.cambio("galleria.local non disponibile: " + err.Error())
+			continue
+		}
+		dopo[chiave] = m
 	}
 	a.mu.Lock()
-	a.mdns = m
+	a.mdns = dopo
 	a.mu.Unlock()
 }
 
 func (a *App) fermaMDNS() {
+	a.mdnsMu.Lock()
+	defer a.mdnsMu.Unlock()
 	a.mu.Lock()
-	m := a.mdns
+	ora := a.mdns
 	a.mdns = nil
 	a.mu.Unlock()
-	if m != nil {
+	for _, m := range ora {
 		m.Ferma()
 	}
 }
@@ -233,8 +372,11 @@ func aspettaCanale(fine chan struct{}, d time.Duration) bool {
 func (m *Annunciatore) nomeOccupato(base string) bool {
 	nome := dnsmessage.MustNewName(base + ".local.")
 	miei := map[string]bool{}
-	for _, ip := range indirizziRete(m.interfaccia) {
-		miei[ip.String()] = true
+	ifs, _ := net.Interfaces() // tutte: con cavo e Wi-Fi insieme può rispondere questo stesso PC, dall'altra rete
+	for _, ifi := range ifs {
+		for _, ip := range indirizziRete(ifi.Name) {
+			miei[ip.String()] = true
+		}
 	}
 	b := dnsmessage.NewBuilder(nil, dnsmessage.Header{})
 	_ = b.StartQuestions()

@@ -48,7 +48,7 @@ function mostra(nome) {
   $$('section.vista').forEach((s) => s.classList.toggle('attiva', s.id === 'vista-' + nome));
   $$('nav.passi button').forEach((b) => b.classList.toggle('attivo', b.dataset.vista === nome));
   const carica = { controlli: caricaControlli, rete: caricaReti, cartelle: caricaCartelle, anteprima: caricaAnteprima, avvio: aggiornaAvvio, telefono: caricaTelefono, pannello: aggiornaPannello, diagnosi: caricaDiagnosi }[nome];
-  if (carica) carica().catch(avviso);
+  if (carica) Promise.resolve(carica()).catch(avviso);
   window.scrollTo(0, 0);
 }
 
@@ -85,11 +85,25 @@ function testata() {
   $('#diag-versione').textContent = s.versione;
 }
 
+let opDisegnata = '';
+
 function operazione() {
   const op = stato.operazione;
   const box = $('#operazione');
-  if (!op || opNascosta === op.inizio) { box.classList.add('nascosto'); return; }
+  if (!op || opNascosta === op.inizio) { box.classList.add('nascosto'); opDisegnata = ''; return; }
   box.classList.remove('nascosto');
+  // si ridisegna solo se è cambiato qualcosa: ricreare i pulsanti a ogni giro faceva perdere i clic
+  const disegno = JSON.stringify([op.inizio, op.passi, op.finita, op.errore, op.codice]);
+  if (disegno !== opDisegnata) { opDisegnata = disegno; disegnaOperazione(op); }
+  // a fine operazione si rinfresca la vista
+  if (opPrecedente && opPrecedente.inizio === op.inizio && !opPrecedente.finita && op.finita) {
+    if (vista && vista !== 'avvio' && vista !== 'pannello') mostra(vista);
+    if (!op.errore) { const inizio = op.inizio; setTimeout(() => { if (stato.operazione && stato.operazione.inizio === inizio && !stato.operazione.errore) nascondiOp(); }, op.nome.startsWith('Stacco') ? 15000 : 6000); }
+  }
+  opPrecedente = op;
+}
+
+function disegnaOperazione(op) {
   $('#op-nome').textContent = op.nome;
   $('#op-girella').classList.toggle('nascosto', op.finita);
   const ol = $('#op-passi');
@@ -111,12 +125,6 @@ function operazione() {
     az.appendChild(pulsante('Chiudi', nascondiOp));
     az.classList.remove('nascosto');
   } else az.classList.add('nascosto');
-  // a fine operazione si rinfresca la vista
-  if (opPrecedente && opPrecedente.inizio === op.inizio && !opPrecedente.finita && op.finita) {
-    if (vista && vista !== 'avvio' && vista !== 'pannello') mostra(vista);
-    if (!op.errore) { const inizio = op.inizio; setTimeout(() => { if (stato.operazione && stato.operazione.inizio === inizio && !stato.operazione.errore) nascondiOp(); }, op.nome.startsWith('Stacco') ? 15000 : 6000); }
-  }
-  opPrecedente = op;
 }
 
 function nascondiOp() { if (stato && stato.operazione) opNascosta = stato.operazione.inizio; $('#operazione').classList.add('nascosto'); }
@@ -157,40 +165,47 @@ async function caricaControlli(aggiorna) {
 
 // ---------- rete ----------
 
-let reteScelta = null;
-
 async function caricaReti() {
   const box = $('#reti-lista');
   if (!box.children.length) box.textContent = 'Cerco le reti di questo PC…';
   const r = await api('/api/reti');
+  const qui = (r.reti || []).filter((n) => !n.tailscale);
   box.textContent = '';
-  reteScelta = null;
-  (r.reti || []).forEach((n) => {
-    const d = testo('div', null, 'rete' + (n.scelta ? ' scelta' : ''));
-    d.tabIndex = 0;
-    d.setAttribute('role', 'radio');
-    d.setAttribute('aria-checked', n.scelta ? 'true' : 'false');
-    const radio = document.createElement('input');
-    radio.type = 'radio'; radio.name = 'rete'; radio.checked = n.scelta; radio.tabIndex = -1;
+  if (!qui.length) box.appendChild(testo('p', 'Questo PC non è collegato a nessuna rete: collegalo alla Wi-Fi o al cavo, poi aggiorna l\'elenco.', 'messaggio'));
+  qui.forEach((n) => {
+    const d = testo('div', null, 'rete' + (n.autorizzata ? ' scelta' : ''));
     const info = testo('div');
     info.append(testo('div', n.nome, 'nome'), testo('div', `${n.interfaccia} · ${n.indirizzo || 'nessun indirizzo'}`, 'secondario piccolo'));
-    const dist = testo('div', null, 'riga');
-    if (n.tailscale) dist.appendChild(testo('span', 'Tailscale', 'distintivo'));
-    dist.appendChild(testo('span', n.categoria === 'Private' ? 'privata' : n.categoria === 'Public' ? 'pubblica' : (n.categoria || ''), 'distintivo'));
-    if (n.scelta) dist.appendChild(testo('span', 'rete di casa', 'distintivo'));
-    d.append(radio, info, dist);
-    const scegli = () => { $$('.rete').forEach((x) => { x.classList.remove('scelta'); x.setAttribute('aria-checked', 'false'); }); d.classList.add('scelta'); d.setAttribute('aria-checked', 'true'); radio.checked = true; reteScelta = n; $('#rete-usa').dataset.attesa = '0'; $('#rete-usa').disabled = inCorso(); };
-    d.addEventListener('click', scegli);
-    d.addEventListener('keydown', (ev) => { if (ev.key === ' ' || ev.key === 'Enter') { scegli(); ev.preventDefault(); } });
-    if (n.scelta) reteScelta = n;
+    if (!n.autorizzata) {
+      info.appendChild(testo('div', n.privata
+        ? 'Windows la considera già privata: la galleria qui risponde all\'indirizzo numerico. Autorizzala per usare anche il nome galleria.local.'
+        : 'Per Windows è una rete pubblica: qui la galleria è chiusa.', 'piccolo'));
+    }
+    d.appendChild(info);
+    if (n.autorizzata) d.appendChild(testo('span', '✓ autorizzata', 'distintivo'));
+    else {
+      const b = pulsante('Autorizza', () => avviaOp('/api/rete', { interfaccia: n.interfaccia }), 'pulsante primario');
+      b.setAttribute('data-op', '');
+      b.setAttribute('aria-label', 'Autorizza ' + n.nome);
+      b.disabled = inCorso();
+      d.appendChild(b);
+    }
     box.appendChild(d);
   });
-  $('#rete-usa').dataset.attesa = reteScelta ? '0' : '1';
-  $('#rete-usa').disabled = !reteScelta || inCorso();
+  const note = $('#reti-note');
+  note.textContent = '';
+  (r.note || []).forEach((n) => {
+    const adesso = qui.find((x) => x.nome.toLowerCase() === n.nome.toLowerCase());
+    const li = testo('li');
+    li.append(testo('span', n.nome, 'nome'), testo('span', adesso ? (adesso.autorizzata ? ' · collegata adesso' : ' · ora Windows la considera pubblica: autorizzala di nuovo') : '', 'secondario'));
+    note.appendChild(li);
+  });
+  if (!(r.note || []).length) note.appendChild(testo('li', 'Ancora nessuna.', 'secondario'));
+  $('#rete-avanti').classList.toggle('nascosto', (stato.passi || []).includes('avvio') || !qui.some((n) => n.autorizzata));
   const msg = $('#rete-messaggio');
   const ts = (r.reti || []).some((n) => n.tailscale);
   msg.classList.toggle('nascosto', !ts);
-  msg.textContent = ts ? 'Tailscale è già un collegamento privato: con Tailscale acceso sul telefono la galleria si raggiunge anche fuori casa. Come rete di casa scegli la Wi-Fi o il cavo.' : '';
+  msg.textContent = ts ? 'Tailscale non va autorizzato, è già un collegamento privato: con Tailscale acceso sul telefono la galleria si raggiunge anche fuori casa.' : '';
 }
 
 // ---------- cartelle ----------
@@ -428,15 +443,24 @@ async function caricaTelefono() {
   figura(app, 'appstore', 'iPhone: App Store');
   figura(app, 'play', 'Android: Google Play');
   const gal = $('#qr-galleria'); gal.textContent = '';
-  if (!t.qr.galleria) gal.appendChild(testo('p', 'Prima scegli la rete di casa: il QR per la prova compare qui.', 'messaggio'));
+  if (!t.qr.galleria) gal.appendChild(testo('p', 'Prima autorizza la rete a cui è collegato il PC: il QR per la prova compare qui.', 'messaggio'));
   figura(gal, 'galleria', t.principale);
   figura(gal, 'numerico', t.numerico + ' (se il primo non si apre)');
   if (!t.acceso) gal.appendChild(testo('p', 'La galleria è spenta: accendila prima di provare.', 'messaggio avviso'));
-  $('#tel-indirizzo').textContent = t.principale || 'prima scegli la rete di casa';
+  $('#tel-indirizzo').textContent = t.principale || 'prima autorizza la rete';
   const alt = [];
   if (t.numerico && t.numerico !== t.principale) alt.push(`Se l'app non lo trova, usa l'indirizzo numerico ${t.numerico}: può cambiare se il router lo riassegna, quindi conviene riservarlo nel router.`);
   if (t.indirizzi.tailscale && t.indirizzi.tailscale.length) alt.push(`Fuori casa, con Tailscale acceso sul telefono: ${t.indirizzi.tailscale[0]}.`);
   $('#tel-alternativa').textContent = alt.join(' ');
+  const ts = (t.indirizzi.tailscale || [])[0];
+  const est = $('#tel-esterni');
+  est.textContent = '';
+  [t.principale, ts].filter(Boolean).forEach((x) => est.appendChild(testo('li', x)));
+  if (!est.children.length) est.appendChild(testo('li', 'gli indirizzi compaiono qui quando la galleria è accesa'));
+  $('#tel-esterni-ts').classList.toggle('nascosto', !ts);
+  $('#tel-esterni-nota').textContent = ts
+    ? 'Così sulle reti autorizzate il telefono usa la Wi-Fi, e altrove Tailscale. Fuori casa può metterci qualche secondo in più, perché prova prima il nome di casa.'
+    : 'Così il telefono trova la galleria su ogni rete autorizzata. Per usarla anche fuori casa serve Tailscale, sul PC e sul telefono: il suo indirizzo comparirà qui.';
 }
 
 // ---------- pannello ----------
@@ -447,16 +471,25 @@ function aggiornaPannello() {
   const acceso = s.immich === 'acceso';
   $('#pan-stato').textContent = acceso ? 'Accesa' : s.immich === 'errore' ? 'Non è partita' : s.immich === 'in avvio' ? 'Si accende…' : 'Spenta';
   const ind = s.indirizzi || {};
-  $('#pan-indirizzi').textContent = [ind.nome, ...(ind.casa || [])].filter(Boolean).join(' · ') || 'Nessuna rete di casa scelta.';
+  const ts = (ind.tailscale || [])[0];
+  $('#pan-indirizzi').textContent = [ind.nome, ...(ind.casa || [])].filter(Boolean).join(' · ') || (ts ? `Adesso solo con Tailscale: ${ts}` : 'Adesso nessun indirizzo per il telefono.');
+  const fuori = ind.fuori || [];
+  $('#pan-fuori').classList.toggle('nascosto', !fuori.length);
+  $('#pan-fuori-testo').textContent = fuori.length ? `Il PC è collegato a ${fuori.join(', ')}, che non è tra le reti autorizzate. ` + (ind.privata
+    ? 'Per usare qui il nome galleria.local, autorizzala.'
+    : 'Se ti fidi di questa rete, autorizzala: così il telefono arriva alla galleria anche da qui, senza Tailscale.') : '';
   $('#pan-avvia').classList.toggle('nascosto', acceso);
   $('#pan-ferma').classList.toggle('nascosto', !acceso);
   $('#pan-apri').href = `http://localhost:${s.porta || 2284}`;
   const c = s.ultimaCopia;
   $('#pan-copia').textContent = c ? `Ultima copia: ${data(c.ora)}, fatta da ${c.nome_pc} (${numero.format(c.impronta.foto)} foto, ${numero.format(c.impronta.video)} video, ${numero.format(c.impronta.persone)} persone).` : 'Ancora nessuna copia sull\'HD.';
   $('#pan-avvio-auto').checked = s.avvioAutomatico;
-  $('#pan-rete').textContent = ind.reteCasa ? `Rete di casa: ${ind.reteCasa}.` : 'Rete di casa non scelta.';
+  $('#pan-rete').textContent = (ind.reti || []).length ? `Rete di adesso: ${ind.reti.join(', ')}, autorizzata.` : fuori.length ? `Rete di adesso: ${fuori.join(', ')}, non autorizzata.` : 'Il PC non è collegato a nessuna rete.';
   const volti = { cuda: 'Volti e ricerca: con la scheda NVIDIA.', cpu: 'Volti e ricerca: con il processore.', no: 'Volti e ricerca: spenti, per la poca memoria.' }[s.volti] || '';
   const pv = $('#pan-volti');
+  const disegno = [s.volti, s.nvidia].join();
+  if (pv.dataset.disegno === disegno) return; // non ricreare il pulsante a ogni giro: si perderebbero i clic
+  pv.dataset.disegno = disegno;
   pv.textContent = volti;
   if (s.nvidia && s.volti !== 'no') {
     const altro = s.volti === 'cuda' ? 'cpu' : 'cuda';
@@ -476,6 +509,7 @@ async function caricaDiagnosi() {
   (d.problemi || []).forEach((p) => {
     const div = testo('div', null, 'problema');
     div.append(testo('b', p.titolo), testo('p', p.spiegazione, 'piccolo'));
+    if (p.vai) div.appendChild(pulsante(p.pulsante, () => mostra(p.vai)));
     if (p.rimedio) div.appendChild(pulsante(p.pulsante || 'Risolvi', () => avviaOp('/api/rimedio', { codice: p.rimedio })));
     box.appendChild(div);
   });
@@ -497,7 +531,7 @@ function collega() {
   $('#controlli-aggiorna').addEventListener('click', () => caricaControlli(true).catch(avviso));
   $('#controlli-avanti').addEventListener('click', async () => { await api('/api/controlli/visti', {}).catch(avviso); await aggiornaStato(); mostra(stato.preparato ? 'rete' : 'cartelle'); });
   $('#rete-aggiorna').addEventListener('click', () => caricaReti().catch(avviso));
-  $('#rete-usa').addEventListener('click', () => { if (reteScelta) avviaOp('/api/rete', { interfaccia: reteScelta.interfaccia }); });
+  $('#rete-avanti').addEventListener('click', () => mostra(stato.preparato ? 'anteprima' : 'cartelle'));
   $('#dest-sfoglia').addEventListener('click', () => sfogliaCartella($('#dest-percorso').value).catch(avviso));
   $('#dest-prova').addEventListener('click', () => provaDestinazione().catch(avviso));
   $('#cartelle-salva').addEventListener('click', salvaCartelle);
@@ -534,7 +568,7 @@ function collega() {
   $('#pan-salva').addEventListener('click', () => avviaOp('/api/salva-ora'));
   $('#pan-avvio-auto').addEventListener('change', async (ev) => { try { await api('/api/avvio-automatico', { attivo: ev.target.checked }); await aggiornaStato(); } catch (e) { ev.target.checked = !ev.target.checked; avviso(e); } });
   $('#diag-rapporto').addEventListener('click', async () => { try { const r = await api('/api/rapporto', {}); $('#diag-rapporto-esito').textContent = 'Scritto in ' + r.file; } catch (e) { avviso(e); } });
-  ['#avvio-accendi', '#cartelle-leggi', '#pan-avvia', '#pan-ferma', '#pan-stacca', '#pan-salva', '#rete-usa', '#anteprima-leggi', '#anteprima-rileggi'].forEach((id) => $(id).setAttribute('data-op', ''));
+  ['#avvio-accendi', '#cartelle-leggi', '#pan-avvia', '#pan-ferma', '#pan-stacca', '#pan-salva', '#anteprima-leggi', '#anteprima-rileggi'].forEach((id) => $(id).setAttribute('data-op', ''));
   let timer = null;
   window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (vista === 'anteprima' && lineaDati) disegnaLinea().catch(() => {}); }, 200); });
 }

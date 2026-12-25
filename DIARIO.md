@@ -10,7 +10,7 @@ Aggiornato il 25/12/2026.
 - **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
 - **Backup del telefono**: 1.740 file al 25/12, compresi i video delle Live Photo, tutti sull'HD in `D:\immich`, dove dal 25/12 ci sono anche i 5.327 file del vecchio Immich. La "Rete esterna" dell'app è impostata: a casa il telefono passa dall'indirizzo della Wi-Fi.
 - **Reti autorizzate sul PC: due**, la prima Wi-Fi di casa e una seconda, a cui il PC è collegato dal 24/12. Il telefono è arrivato alla galleria anche dalla seconda.
-- **Secondo disco sul PC, `E:`** (SSD USB, 489 GB, 68 liberi): il vecchio Immich (`E:\immich-upload`) e `7_FOTO` sono **uniti alla galleria su `D:`**. Il vecchio Immich è stato riletto tutto dall'HD ed è uguale agli originali; di `7_FOTO` sono uguali nome, peso e data, e il contenuto di un campione. Su `E:` resta tutto, come seconda copia. In attesa della conferma della persona: togliere solo le anteprime e i video convertiti del vecchio Immich (25.036 file, 36 GB; controllato che tra loro non ci sono originali).
+- **Secondo disco sul PC, `E:`** (SSD USB, 489 GB, 104 liberi): il vecchio Immich (`E:\immich-upload`) e `7_FOTO` sono **uniti alla galleria su `D:`**. Il vecchio Immich è stato riletto tutto dall'HD ed è uguale agli originali; di `7_FOTO` sono uguali nome, peso e data, e il contenuto di un campione. Su `E:` restano tutti gli originali, come seconda copia. Anteprime e video convertiti del vecchio Immich sono stati tolti il 25/12, su richiesta della persona.
 - **Sull'HD, in `_cloud-gallery\`**: copia del database (riletta e controllata) e tutte le anteprime (3,7 GB, confrontate con le originali).
 - **Risultato dell'analisi**: nella galleria (volumi Docker `cloud-gallery-pc_*`, **da non cancellare**) e sull'HD. In `Documenti\cloud-gallery-analisi` resta solo il database del 20/12 (65 MB). Video da leggere: 1.134 su 1.170.
 - **Spazio su C del PC**: 78 GB liberi dopo la pulizia del 24/12, erano 50. Il progetto ne occupa circa 18, dentro Docker, di cui 7 per il solo programma dei volti con la scheda NVIDIA.
@@ -21,16 +21,15 @@ Aggiornato il 25/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | togliere da `E:` anteprime e video convertiti del vecchio Immich (36 GB): `python pc\unisci-immich.py superfluo --cancella`, solo con una nuova conferma della persona | Claude, persona | PC |
-| 2 | ridurre a una volta al mese il controllo notturno di Immich, che oggi rilegge l'HD ogni notte fino a un'ora: va messo nelle impostazioni del launcher. Proposto alla persona | Claude, persona | PC |
-| 3 | leggere i contatori interni dell'HD (settori rovinati, ore di uso, temperatura), con il permesso di Windows | persona, Claude | PC |
-| 4 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
-| 5 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
-| 6 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
-| 7 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
-| 8 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
-| 9 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
-| 10 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare; l'esportazione va rifatta) | tutti | pi5 |
+| 1 | ridurre a una volta al mese il controllo notturno di Immich, che oggi rilegge l'HD ogni notte fino a un'ora: va messo nelle impostazioni del launcher. Proposto alla persona | Claude, persona | PC |
+| 2 | leggere i contatori interni dell'HD (settori rovinati, ore di uso, temperatura), con il permesso di Windows | persona, Claude | PC |
+| 3 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
+| 4 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
+| 5 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
+| 6 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
+| 7 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
+| 8 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
+| 9 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare; l'esportazione va rifatta) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -96,6 +95,8 @@ Aggiornato il 25/12/2026.
 - **Stato controllato su richiesta della persona** (dalle 3:16 alle 3:30), senza cambiare nulla. Galleria accesa e veloce, database senza errori, un campione di 600 file tutto a posto, rete e firewall giusti. Il controllo notturno di Immich non aveva trovato problemi nei primi 4.200 file.
 - **App del telefono lenta: la causa è il collegamento del telefono, non il server.** Stava mandando tre video insieme a 1-9 Mbit/s, contro punte di 40-60 nei giorni scorsi, e passava da Tailscale pur essendo sulla Wi-Fi di casa. Consigliato alla persona di avvicinarsi al router e, se non bastava, di spegnere Tailscale e riaprire l'app. **Si è ripreso**: tra le 3:29 e le 3:32 sono arrivati 23 file (1,5 GB), uguali all'impronta registrata, e dalle 3:32 l'app è tornata alla Wi-Fi di casa.
 - **Disco `E:`**: alle 22:28 del 24/12 Windows ha registrato una sola interruzione del collegamento USB. I file riletti quella sera erano tutti integri. Se si ripete, cambiare cavo o porta.
+- **Liberati 36 GB su `E:`**, su richiesta della persona: tolti i 25.036 file di anteprime e video convertiti del vecchio Immich. Elenco confrontato prima e dopo: nessun altro file toccato, i 5.681 originali ci sono tutti con lo stesso peso, e 200 riletti a campione sono uguali.
+- **Spegnimento improvviso del PC** nel pomeriggio, riacceso alle 16:41. **Primo riavvio completo con il launcher: è ripartito tutto da solo**, galleria accesa alle 16:46. Database senza errori e i 30 file arrivati dopo sono integri.
 
 ### 24/12/2026
 

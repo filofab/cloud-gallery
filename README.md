@@ -18,7 +18,7 @@ Qui ci sono solo istruzioni, script e configurazione. Foto, password e chiavi no
 
 | L'accesso a Immich | La libreria |
 |---|---|
-| ![Pagina di accesso di Immich](docs/immagini/accesso.jpg) | ![La libreria di Immich](docs/immagini/immich.jpg) |
+| ![Pagina di accesso di Immich](docs/immagini/accesso.png) | ![La libreria di Immich](docs/immagini/immich.png) |
 
 Tutte le spiegazioni sono nella dashboard, alla voce **Guida**: indirizzi da tenere a portata di mano, altri computer e telefoni, altri HD, cosa fare se qualcosa non si apre.
 

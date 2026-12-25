@@ -24,8 +24,8 @@ Aggiornato il 25/12/2026.
 | 1 | ridurre a una volta al mese il controllo notturno di Immich, che oggi rilegge l'HD ogni notte fino a un'ora: va messo nelle impostazioni del launcher. Proposto alla persona | Claude, persona | PC |
 | 2 | leggere i contatori interni dell'HD (settori rovinati, ore di uso, temperatura), con il permesso di Windows | persona, Claude | PC |
 | 3 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
-| 4 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
-| 5 | launcher con più HD: mostrare nella stessa galleria le foto di un secondo HD senza copiarle, fare da solo la seconda copia, passare a un HD nuovo. Oggi segue un HD solo. Proposto alla persona | persona, Claude | PC |
+| 4 | launcher, stacco dell'HD: farlo lasciare prima alla parte Linux di Windows, come provato con `E:`. Poi stacco vero di `D:`, già autorizzato dalla persona il 25/12: la galleria resta spenta finché non lo ricollega | Claude, persona | PC |
+| 5 | **launcher con più HD, chiesto dalla persona il 25/12**: pagina dei dischi con stacco uno per uno, ricerca dei file, foto degli altri HD in galleria, ordine in cui riempirli, clonare e spostare. Prove di fattibilità riuscite, piano da approvare | persona, Claude | PC |
 | 6 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
 | 7 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
 | 8 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
@@ -46,6 +46,7 @@ Aggiornato il 25/12/2026.
 - **Più Wi-Fi autorizzate sul PC** (24/12), per scelta della persona. L'app del telefono ne ricorda una sola: per le altre si usa la sua "Rete esterna", così non va cambiata a mano.
 - **Unione del vecchio Immich** (24/12), scelte della persona: portare **tutto** su `D:`, compresi screenshot e WhatsApp. Le foto e i video originali restano anche su `E:`, come seconda copia: da `E:` si tolgono solo anteprime e video convertiti (36 GB), a unione controllata. `3_FPV ed altro` (207 GB) resta su `E:` e non si tocca. Il lavoro parte appena lo script è provato.
 - **Le spiegazioni d'uso stanno nella dashboard**, pagina Guida (25/12), per scelta della persona. Su GitHub solo gli screenshot e due righe per aprirla.
+- **Più HD** (25/12), scelte della persona: le foto di un HD staccato restano visibili in galleria. Si sceglie l'ordine in cui riempire gli HD: pieno uno, le foto nuove vanno sul successivo. Si devono poter clonare e spostare i dati da un HD all'altro, e cercare dove sta un file per nome, data e tipo.
 - **Una sessione Claude a ogni accensione** su ogni macchina, di nome `claude-gallery-<macchina>`.
 - **Disco sul Pi 3 senza hub alimentato**: scelta della persona, dopo l'avviso sul rischio di cali di tensione.
 - **Niente PhotoSync e niente invio dal telefono al Pi 3**: la persona userà l'app Immich quando ci sarà la centrale. Immich sul Pi 3 escluso: 904 MB di RAM contro 4 GB minimi, database non su NTFS, e l'analisi del PC si riprende solo su un Immich nuovo. Nessuna app SFTP gratuita per iPhone verificata come capace di mantenere gli originali. Fino ad allora le foto restano sul telefono.
@@ -79,6 +80,9 @@ Aggiornato il 25/12/2026.
 - Dopo il riavvio Docker Desktop può non partire da solo: il launcher lo accende quando c'è l'HD.
 - **Se l'HD si collega con Docker già acceso, Docker non lo vede** ("bind source path does not exist"). Va riavviato Docker Desktop: il launcher se ne accorge e lo fa da solo, un paio di minuti.
 - **Il 22/12 Windows non ha lasciato espellere l'HD nemmeno con Immich e Docker spenti**: conserva un riferimento al disco, senza dire chi lo tiene. La causa è da trovare. Non è il driver di EaseUS, sospettato all'inizio: il 20/12 questo PC aveva espulso l'HD senza problemi. Per staccare: "Stacca in sicurezza", poi PC spento del tutto con `shutdown /s /t 0` e cavo tolto a PC spento, oppure `pc\stacca-hd.ps1`. Il normale "Arresta il sistema" non basta, perché l'avvio rapido è attivo: tra il 22 e il 24/12 è andata bene, ma alla riaccensione Windows cercava ancora di scrivere sul disco che non c'era più.
+- **Windows rifiuta di espellere un HD perché lo tiene la sua parte Linux (WSL)**, anche se nessuno lo usa: all'accensione lo aggancia in Docker, in Ubuntu e nelle finestre Linux. Tolto da tutti questi posti, `E:` si è staccato subito, con la galleria accesa. Per `D:` il 22/12 WSL era già spento, quindi lì può esserci anche un'altra causa.
+- **Un HD collegato dopo l'accensione si può far vedere a Docker senza riavviarlo**: si aggancia a mano nella sua macchina virtuale, in una cartella condivisa con i contenitori (`/mnt/host/wsl`). Provato con l'SSD vero: due decimi di secondo.
+- **Immich sposta un file quando ne cambi data o descrizione**, sempre nella cartella in uso. Con più HD, quella foto passerebbe sull'HD che riceve le foto nuove, intera.
 - Nel firewall di Windows ci sono due regole di nome `avvia-galleria.exe`, nate dalle prove con `launcher\dist`: solo reti private, non servono e si possono togliere (Windows chiede il permesso).
 - **Il 22/12 alle 9:03 lo spegnimento chiesto dal menu Start non è arrivato in fondo**, senza un errore di Windows che dica perché. Prima di staccare l'HD controllare che il PC sia davvero spento. Il database si è recuperato da solo e i 792 file arrivati nell'ultima ora erano integri.
 - **Lo spazio libero su C va su e giù di 15-30 GB** per qualche ora: sono i punti di ripristino di Windows, che poi cancella da sé i più vecchi. Succedeva anche prima del progetto.
@@ -102,6 +106,8 @@ Aggiornato il 25/12/2026.
 - **Guida nella dashboard**, su richiesta della persona: come aprire la dashboard e Immich dal PC e dagli altri dispositivi, cosa fare con altri HD, cosa guardare se qualcosa non si apre. Si legge anche con l'HD staccato. Superate 24 prove su 24 con dati di esempio, poi aperta sulla dashboard vera. Il launcher nuovo è sull'HD e acceso, e Immich non si è fermato.
 - **Più HD, cosa sa fare oggi il launcher** (letto nel codice, non provato con due HD): ne segue uno solo. Non mostra insieme le foto di due HD e non fa la seconda copia. Se si copiano i file su un HD nuovo, continua ad aspettare quello vecchio. La Guida lo dice e spiega cosa fare intanto.
 - **Screenshot su GitHub**, nella pagina principale: dati e foto di esempio, presi da una galleria finta poi tolta.
+- **SSD `E:` staccato davvero e rimesso**, con il permesso della persona e la galleria sempre accesa. Al primo tentativo Windows ha rifiutato, perché lo teneva la sua parte Linux; dopo averglielo fatto lasciare, espulso. Ricollegato dalla persona alle 20:51: sano e riconosciuto.
+- **Provata una galleria con due HD**, finta e poi tolta: 21 prove su 21. HD tolto e rimesso a galleria accesa, foto nuove sull'altro HD, foto con lo stesso nome, date cambiate, cancellazioni, ritorno al primo HD: tutti gli originali identici. Se Immich rilegge le cartelle con un HD staccato, ne mette le foto nel cestino, ma si possono rimettere subito.
 
 ### 24/12/2026
 

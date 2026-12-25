@@ -4,24 +4,24 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 ## Adesso
 
-Aggiornato il 24/12/2026.
+Aggiornato il 25/12/2026.
 
-- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, sano, 418 GB liberi. Dopo l'unione ne resteranno circa 320.
+- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, sano, 322 GB liberi.
 - **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
-- **Backup del telefono**: 1.714 file al 24/12 alle 22:22, compresi i video delle Live Photo, tutti controllati sull'HD. Le foto stanno in `D:\immich`. La "Rete esterna" dell'app è impostata: a casa il telefono passa dall'indirizzo della Wi-Fi.
+- **Backup del telefono**: 1.716 file al 25/12, compresi i video delle Live Photo, tutti sull'HD in `D:\immich`, dove dal 25/12 ci sono anche i 5.327 file del vecchio Immich. La "Rete esterna" dell'app è impostata: a casa il telefono passa dall'indirizzo della Wi-Fi.
 - **Reti autorizzate sul PC: due**, la prima Wi-Fi di casa e una seconda, a cui il PC è collegato dal 24/12. Il telefono è arrivato alla galleria anche dalla seconda.
-- **Secondo disco sul PC, `E:`** (SSD USB, 489 GB): contiene il vecchio Immich della persona (`E:\immich-upload`) e la copia di un OneDrive con `7_FOTO`. La persona vuole unirli alla galleria su `D:`. `7_FOTO` è già tutta su `D:` e in galleria. Il vecchio Immich è stato **copiato tutto** nella notte (5.327 file, 96,5 GB); è in corso la rilettura dall'HD (`python pc\unisci-immich.py verifica`, si può rilanciare). Su `E:` non è stato cambiato nulla.
+- **Secondo disco sul PC, `E:`** (SSD USB, 489 GB, 68 liberi): il vecchio Immich (`E:\immich-upload`) e `7_FOTO` sono **uniti alla galleria su `D:`**. Il vecchio Immich è stato riletto tutto dall'HD ed è uguale agli originali; di `7_FOTO` sono uguali nome, peso e data, e il contenuto di un campione. Su `E:` resta tutto, come seconda copia. In attesa della conferma della persona: togliere solo le anteprime e i video convertiti del vecchio Immich (25.036 file, 36 GB; controllato che tra loro non ci sono originali).
 - **Sull'HD, in `_cloud-gallery\`**: copia del database (riletta e controllata) e tutte le anteprime (3,7 GB, confrontate con le originali).
 - **Risultato dell'analisi**: nella galleria (volumi Docker `cloud-gallery-pc_*`, **da non cancellare**) e sull'HD. In `Documenti\cloud-gallery-analisi` resta solo il database del 20/12 (65 MB). Video da leggere: 1.134 su 1.170.
 - **Spazio su C del PC**: 78 GB liberi dopo la pulizia del 24/12, erano 50. Il progetto ne occupa circa 18, dentro Docker, di cui 7 per il solo programma dei volti con la scheda NVIDIA.
 - **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
-- **Copie**: il disco da 1 TB è probabilmente l'unica copia di quei file.
+- **Copie**: le foto del vecchio Immich e di `7_FOTO` stanno su tutti e due i dischi. Tutto il resto del disco da 1 TB è probabilmente in copia unica.
 
 ## Prossimi passi
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
-| 1 | unire il vecchio Immich di `E:` alla galleria su `D:`, con `pc/unisci-immich.py` (`docs/9-unire-vecchio-immich.md`): chiave creata dalla persona, `copia`, `verifica`, poi `fine`. Se si interrompe, rilanciare `copia`. Solo dopo `OK` e con una nuova conferma: togliere da `E:` anteprime e video convertiti (36 GB) | Claude, persona | PC |
+| 1 | togliere da `E:` anteprime e video convertiti del vecchio Immich (36 GB): `python pc\unisci-immich.py superfluo --cancella`, solo con una nuova conferma della persona | Claude, persona | PC |
 | 2 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
 | 3 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
 | 4 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
@@ -50,7 +50,8 @@ Aggiornato il 24/12/2026.
 ## Da sapere
 
 - **Sul PC c'è un altro Immich della persona**, in `%USERPROFILE%\immich` (contenitore `immich_postgres`, volume `immich_model-cache`): non toccarlo. Il suo database è vuoto. Le sue foto sono quelle di `E:`.
-- **Vecchio Immich su `E:`** (v3.1.0, agosto-settembre 2026): 5.685 file, 100 GB, tutti integri secondo le impronte del suo database. L'ultimo database buono è la copia del 10/09/2026 in `E:\immich-upload\backups`, quella del 20/10 è vuota. Ha 13 album, con gli stessi nomi di quelli del telefono, e 224 preferiti; niente volti. **39 foto erano nella cartella protetta: non devono comparire nella galleria normale.** 4 video erano nel cestino. Anteprime e video convertiti (36 GB) non servono: Immich li rifà. I 44 file che quel database non conosce sono doppioni o caricamenti interrotti, dei quali c'è la versione completa.
+- **Vecchio Immich su `E:`** (v3.1.0, agosto-settembre 2026): 5.685 file, 100 GB. 4 video erano nel cestino e non sono stati portati. Le 39 foto della cartella protetta sono protette anche nella galleria: non devono comparire in quella normale. Dov'era e dov'è adesso ogni file: `D:\_cloud-gallery\unione`. I 44 file che il suo database non conosceva sono doppioni o caricamenti interrotti, dei quali c'è la versione completa.
+- **Due foto hanno nella galleria la data dell'8/09/2026**, ma nel vecchio Immich erano del 13/08/2024 e del 29/10/2024. Dentro la foto la data non è scritta, e la galleria ha tenuto quella mandata dal telefono.
 - **`7_FOTO` di `E:` è tutta su `D:`**: c'erano già 6.867 file su 6.938, le 71 foto mancanti sono state copiate il 24/12.
 - **Immich e le cartelle dell'HD**: se `upload` e `library` hanno ognuna il suo collegamento, Immich non può spostare una foto da una all'altra e la ricopia, quindi l'HD scrive due volte. Serve un collegamento solo per tutta la cartella `immich`: lo fa il launcher dal 24/12, con Docker 26 o più recente.
 - `pc/.env`, `pc/.chiave` e `pc/.escludi` esistono solo sul PC e non vanno su GitHub. Account, volti e anteprime stanno nei volumi Docker `cloud-gallery-pc_*` e nella cartella esportata. Dal 22/12 la galleria del PC la accende il launcher: `analizza.ps1` serve ancora solo per `stato` ed `esporta`, che va rifatto dopo altre modifiche, ad esempio nuovi nomi.
@@ -85,6 +86,7 @@ Aggiornato il 24/12/2026.
 ### 25/12/2026
 
 - **Vecchio Immich portato su `D:`**: dalle 23:09 alle 00:39, 5.327 file (96,5 GB), nessuno fallito. Altri 354 c'erano già, arrivati dal telefono. I conti tornano: 13.069 foto e 3.443 video, prima 9.293 e 1.821. Ai 13 album sono state aggiunte 10.288 foto e video, i preferiti sono 241 e le 39 foto protette sono nella cartella protetta.
+- **Verifica riuscita** alle 1:21: riletti dall'HD tutti i 5.681 file (99,6 GB) in 41 minuti, identici agli originali. Album, preferiti, Live Photo e foto protette a posto. 46 video hanno l'ora corretta di 1 o 2 ore, perché Immich ora legge il fuso orario giusto. Chiave temporanea tolta, elenco dei file salvato sull'HD.
 - **Analisi non riuscite ripetute**: 2 video senza volti, 2 foto senza ricerca e una senza lettura del testo, tre delle quali dal 22/12. Ora non ne manca nessuna, a parte i 1.134 video vecchi mai letti.
 
 ### 24/12/2026

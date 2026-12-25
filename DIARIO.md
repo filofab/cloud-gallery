@@ -7,7 +7,7 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 Aggiornato il 25/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, 322 GB liberi. Ricontrollato il 25/12: sano per Windows, nessun errore di lettura registrato. I contatori interni del disco (SMART) non sono ancora stati letti, perché serve il permesso di Windows.
-- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
+- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La sua dashboard (`http://127.0.0.1:2290`, solo dal PC) ha una pagina **Guida** con tutte le spiegazioni d'uso. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
 - **Backup del telefono**: 1.740 file al 25/12, compresi i video delle Live Photo, tutti sull'HD in `D:\immich`, dove dal 25/12 ci sono anche i 5.327 file del vecchio Immich. La "Rete esterna" dell'app è impostata: a casa il telefono passa dall'indirizzo della Wi-Fi.
 - **Reti autorizzate sul PC: due**, la prima Wi-Fi di casa e una seconda, a cui il PC è collegato dal 24/12. Il telefono è arrivato alla galleria anche dalla seconda.
 - **Secondo disco sul PC, `E:`** (SSD USB, 489 GB, 104 liberi): il vecchio Immich (`E:\immich-upload`) e `7_FOTO` sono **uniti alla galleria su `D:`**. Il vecchio Immich è stato riletto tutto dall'HD ed è uguale agli originali; di `7_FOTO` sono uguali nome, peso e data, e il contenuto di un campione. Su `E:` restano tutti gli originali, come seconda copia. Anteprime e video convertiti del vecchio Immich sono stati tolti il 25/12, su richiesta della persona.
@@ -25,11 +25,12 @@ Aggiornato il 25/12/2026.
 | 2 | leggere i contatori interni dell'HD (settori rovinati, ore di uso, temperatura), con il permesso di Windows | persona, Claude | PC |
 | 3 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
 | 4 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
-| 5 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
-| 6 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
-| 7 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
-| 8 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
-| 9 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare; l'esportazione va rifatta) | tutti | pi5 |
+| 5 | launcher con più HD: mostrare nella stessa galleria le foto di un secondo HD senza copiarle, fare da solo la seconda copia, passare a un HD nuovo. Oggi segue un HD solo. Proposto alla persona | persona, Claude | PC |
+| 6 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
+| 7 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
+| 8 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
+| 9 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
+| 10 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare; l'esportazione va rifatta) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -44,6 +45,7 @@ Aggiornato il 25/12/2026.
 - **Tutto passa da Tailscale o dalla rete di casa**, nessuna porta aperta sul router. Sul PC Immich è chiuso alle reti pubbliche.
 - **Più Wi-Fi autorizzate sul PC** (24/12), per scelta della persona. L'app del telefono ne ricorda una sola: per le altre si usa la sua "Rete esterna", così non va cambiata a mano.
 - **Unione del vecchio Immich** (24/12), scelte della persona: portare **tutto** su `D:`, compresi screenshot e WhatsApp. Le foto e i video originali restano anche su `E:`, come seconda copia: da `E:` si tolgono solo anteprime e video convertiti (36 GB), a unione controllata. `3_FPV ed altro` (207 GB) resta su `E:` e non si tocca. Il lavoro parte appena lo script è provato.
+- **Le spiegazioni d'uso stanno nella dashboard**, pagina Guida (25/12), per scelta della persona. Su GitHub solo gli screenshot e due righe per aprirla.
 - **Una sessione Claude a ogni accensione** su ogni macchina, di nome `claude-gallery-<macchina>`.
 - **Disco sul Pi 3 senza hub alimentato**: scelta della persona, dopo l'avviso sul rischio di cali di tensione.
 - **Niente PhotoSync e niente invio dal telefono al Pi 3**: la persona userà l'app Immich quando ci sarà la centrale. Immich sul Pi 3 escluso: 904 MB di RAM contro 4 GB minimi, database non su NTFS, e l'analisi del PC si riprende solo su un Immich nuovo. Nessuna app SFTP gratuita per iPhone verificata come capace di mantenere gli originali. Fino ad allora le foto restano sul telefono.
@@ -97,6 +99,9 @@ Aggiornato il 25/12/2026.
 - **Disco `E:`**: alle 22:28 del 24/12 Windows ha registrato una sola interruzione del collegamento USB. I file riletti quella sera erano tutti integri. Se si ripete, cambiare cavo o porta.
 - **Liberati 36 GB su `E:`**, su richiesta della persona: tolti i 25.036 file di anteprime e video convertiti del vecchio Immich. Elenco confrontato prima e dopo: nessun altro file toccato, i 5.681 originali ci sono tutti con lo stesso peso, e 200 riletti a campione sono uguali.
 - **Spegnimento improvviso del PC** nel pomeriggio, riacceso alle 16:41. **Primo riavvio completo con il launcher: è ripartito tutto da solo**, galleria accesa alle 16:46. Database senza errori e i 30 file arrivati dopo sono integri.
+- **Guida nella dashboard**, su richiesta della persona: come aprire la dashboard e Immich dal PC e dagli altri dispositivi, cosa fare con altri HD, cosa guardare se qualcosa non si apre. Si legge anche con l'HD staccato. Superate 24 prove su 24 con dati di esempio, poi aperta sulla dashboard vera. Il launcher nuovo è sull'HD e acceso, e Immich non si è fermato.
+- **Più HD, cosa sa fare oggi il launcher** (letto nel codice, non provato con due HD): ne segue uno solo. Non mostra insieme le foto di due HD e non fa la seconda copia. Se si copiano i file su un HD nuovo, continua ad aspettare quello vecchio. La Guida lo dice e spiega cosa fare intanto.
+- **Screenshot su GitHub**, nella pagina principale: dati e foto di esempio, presi da una galleria finta poi tolta.
 
 ### 24/12/2026
 

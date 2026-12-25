@@ -9,6 +9,23 @@ Telefono, Raspberry e galleria si parlano attraverso [Tailscale](https://tailsca
 
 Qui ci sono solo istruzioni, script e configurazione. Foto, password e chiavi non vanno mai su GitHub.
 
+## Aprire la galleria dal PC
+
+1. Fai doppio clic su **Avvia Galleria.exe**, sull'HD: si apre la dashboard. Se il launcher è già acceso, basta scrivere nel browser `http://127.0.0.1:2290`.
+2. Nella dashboard premi **Apri Immich** ed entra con il tuo account.
+
+![La dashboard, pagina Pannello](docs/immagini/dashboard.png)
+
+| L'accesso a Immich | La libreria |
+|---|---|
+| ![Pagina di accesso di Immich](docs/immagini/accesso.jpg) | ![La libreria di Immich](docs/immagini/immich.jpg) |
+
+Tutte le spiegazioni sono nella dashboard, alla voce **Guida**: indirizzi da tenere a portata di mano, altri computer e telefoni, altri HD, cosa fare se qualcosa non si apre.
+
+![La dashboard, pagina Guida](docs/immagini/guida.png)
+
+Dati e foto delle immagini sono di esempio.
+
 ## Su una macchina nuova
 
 1. Installa Raspberry Pi OS Lite **a 64 bit** con Raspberry Pi Imager, attivando SSH.

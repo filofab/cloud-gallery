@@ -28,6 +28,7 @@
     <button data-vista="telefono"><span class="num">6</span>Telefono</button>
     <hr>
     <button data-vista="pannello"><span class="num">⌂</span>Pannello</button>
+    <button data-vista="guida"><span class="num">i</span>Guida</button>
     <button data-vista="diagnosi"><span class="num">?</span>Diagnosi</button>
   </nav>
 
@@ -233,6 +234,7 @@
 
     <section class="vista" id="vista-pannello">
       <h2>Pannello</h2>
+      <p class="secondario">Come aprire le foto dal PC e dagli altri dispositivi, e come usare altri HD: <button class="link" data-vai="guida">apri la Guida</button></p>
       <div class="colonne2">
         <div class="scheda">
           <h3>Galleria</h3>
@@ -264,6 +266,101 @@
           <p class="secondario piccolo">Il launcher parte senza aprire nulla, aspetta l'HD e accende la galleria quando c'è.</p>
           <p class="piccolo" id="pan-rete"></p>
           <p class="piccolo" id="pan-volti"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="vista guida" id="vista-guida">
+      <h2>Guida</h2>
+      <p class="secondario">Come aprire la dashboard e le foto, e cosa fare con altri HD.</p>
+      <div class="colonne2">
+        <div class="scheda">
+          <h3>Aprire la dashboard</h3>
+          <p>La dashboard è questa pagina. Si apre solo dal PC a cui è collegato l'HD.</p>
+          <ul class="istruzioni">
+            <li>Fai doppio clic su <b>Avvia Galleria</b>, sull'HD.</li>
+            <li>Se il launcher è già acceso, basta scrivere nel browser <b class="da-copiare" id="guida-dashboard"></b></li>
+          </ul>
+        </div>
+        <div class="scheda">
+          <h3>Vedere le foto con Immich</h3>
+          <ol class="istruzioni">
+            <li>Premi <b>Apri Immich</b>, oppure scrivi nel browser <b class="da-copiare" id="guida-immich"></b></li>
+            <li>Entra con l'email e la password del tuo account Immich: sono le stesse dell'app sul telefono.</li>
+          </ol>
+          <div class="messaggio avviso nascosto" id="guida-spenta"><span id="guida-spenta-testo"></span> <button class="link" data-vai="pannello">Vai al Pannello</button></div>
+          <a class="pulsante primario" id="guida-apri" target="_blank" rel="noopener">Apri Immich</a>
+        </div>
+        <div class="scheda">
+          <h3>Tenerle a portata di mano</h3>
+          <p>Apri la dashboard o Immich, poi scegli:</p>
+          <ul class="istruzioni">
+            <li><b>Preferiti</b>: premi Ctrl e D insieme e conferma.</li>
+            <li><b>Icona sul desktop</b>, con Chrome: premi i tre puntini in alto a destra, poi <b>Trasmetti, salva e condividi</b> e <b>Crea scorciatoia</b>.</li>
+          </ul>
+        </div>
+        <div class="scheda">
+          <h3>Da altri computer, tablet e telefoni</h3>
+          <p>Le foto si aprono nel browser anche da lì, con uno di questi indirizzi:</p>
+          <ul class="istruzioni" id="guida-indirizzi"></ul>
+          <p class="secondario piccolo">Da questo PC possono non rispondere: qui usa quello con <b>localhost</b>. Per il backup del telefono vai in <button class="link" data-vai="telefono">Telefono</button>.</p>
+        </div>
+      </div>
+      <div class="scheda">
+        <h3>Altri HD</h3>
+        <p>La galleria sta su <b>un HD solo</b>, quello con <b>Avvia Galleria</b>. Se ne hai un altro, scegli il tuo caso:</p>
+        <details>
+          <summary>Ha delle foto che voglio vedere in galleria</summary>
+          <ol class="istruzioni">
+            <li>Collegalo al PC. Se Windows chiede di <b>formattare il disco</b>, premi <b>Annulla</b>: formattare cancella tutto.</li>
+            <li>Guarda in <button class="link" data-vai="anteprima">Anteprima</button> se sull'HD della galleria c'è abbastanza spazio libero.</li>
+            <li>Con Esplora file copia le foto sull'HD della galleria, in una cartella nuova. Non metterle dentro <b>immich</b> o <b>_cloud-gallery</b>.</li>
+            <li>Vai in <button class="link" data-vai="cartelle">Cartelle</button> e premi <b>Fai leggere le cartelle a Immich</b>. Le foto compaiono un po' alla volta.</li>
+          </ol>
+          <p class="secondario piccolo">Le foto che in galleria ci sono già, per esempio perché arrivate dal telefono, si vedranno due volte. Lascia gli originali anche sull'altro HD: sono la tua seconda copia.</p>
+        </details>
+        <details>
+          <summary>C'è sopra un vecchio Immich</summary>
+          <p>Non copiarlo a mano: perderesti album e preferiti e avresti dei doppioni. C'è uno strumento apposta, che alla fine ricontrolla ogni file. Apri una sessione Claude nella cartella del progetto e scrivi:</p>
+          <p class="frase">Unisci alla galleria il vecchio Immich che c'è su questo HD</p>
+        </details>
+        <details>
+          <summary>Lo voglio usare per una seconda copia</summary>
+          <p>Le foto che stanno su un HD solo si perdono se quell'HD si rompe. Il launcher non fa ancora la seconda copia da solo, ma puoi farla a mano:</p>
+          <ol class="istruzioni">
+            <li>Nel <button class="link" data-vai="pannello">Pannello</button> premi <b>Spegni</b>, così non arrivano foto durante la copia.</li>
+            <li>Con Esplora file copia sull'altro HD la cartella <b>immich</b> e le altre cartelle con le tue foto. La prima volta possono servire ore.</li>
+            <li>Le volte dopo copia le stesse cartelle: quando Windows trova dei file che ci sono già, scegli <b>Ignora questi file</b>.</li>
+            <li>Alla fine espelli l'altro HD e nel Pannello premi <b>Accendi</b>.</li>
+          </ol>
+          <p class="secondario piccolo">Dentro <b>immich</b> ci sono anche le copie di account, album e nomi dei volti. Questa copia non viene ricontrollata, quindi non cancellare le foto dal telefono contando su di lei. Non usare un HD che ha già dato errori.</p>
+        </details>
+        <details>
+          <summary>Lo voglio usare al posto di quello della galleria</summary>
+          <p>Copiare i file non basta: il launcher riconosce l'HD dal suo numero di serie, che su un HD nuovo è diverso. Apri una sessione Claude nella cartella del progetto e scrivi:</p>
+          <p class="frase">Sposta la galleria su un HD nuovo</p>
+          <p class="secondario piccolo">Non cancellare nulla dal vecchio HD finché quello nuovo non è stato controllato.</p>
+        </details>
+        <p class="secondario piccolo">Per non confonderli, dai un nome a ogni HD: in Esplora file premi il tasto destro sull'HD e scegli Rinomina.</p>
+        <p class="secondario piccolo">Il launcher non sa ancora mostrare insieme le foto di due HD collegati, fare da solo la seconda copia, né spostare la galleria su un HD nuovo.</p>
+      </div>
+      <div class="colonne2">
+        <div class="scheda">
+          <h3>L'HD della galleria, ogni giorno</h3>
+          <ul class="istruzioni">
+            <li><b>Collegarlo</b>: se il launcher è acceso, la galleria riparte da sola in qualche minuto.</li>
+            <li><b>Staccarlo</b>: nel <button class="link" data-vai="pannello">Pannello</button> premi <b>Stacca in sicurezza</b> e aspetta che finisca, poi togli il cavo.</li>
+            <li><b>Spazio libero e contenuto</b>: <button class="link" data-vai="anteprima">Anteprima</button>.</li>
+            <li><b>Stato di salute</b>: <button class="link" data-vai="controlli">Controlli</button>.</li>
+          </ul>
+        </div>
+        <div class="scheda">
+          <h3>Se qualcosa non si apre</h3>
+          <ul class="istruzioni">
+            <li><b>La dashboard</b>: fai doppio clic su <b>Avvia Galleria</b>, sull'HD.</li>
+            <li><b>Immich</b>: guarda in alto a destra. Se la galleria è spenta, premi <b>Accendi</b> nel <button class="link" data-vai="pannello">Pannello</button>. Se hai appena acceso il PC, aspetta qualche minuto.</li>
+            <li><b>Non basta?</b> La <button class="link" data-vai="diagnosi">Diagnosi</button> riconosce i problemi più comuni e propone il rimedio.</li>
+          </ul>
         </div>
       </div>
     </section>

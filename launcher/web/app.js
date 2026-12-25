@@ -39,15 +39,15 @@ let vista = null;
 let opNascosta = null;
 let opPrecedente = null;
 
-const VISTE_CON_DISCO = ['controlli', 'rete', 'cartelle', 'anteprima', 'avvio', 'telefono', 'pannello', 'diagnosi'];
+const SENZA_DISCO = ['guida', 'diagnosi']; // si aprono anche con l'HD staccato
 
 function mostra(nome) {
   if (!stato) return;
-  if (!stato.presente && nome !== 'diagnosi') nome = 'nessun-disco';
+  if (!stato.presente && !SENZA_DISCO.includes(nome)) nome = 'nessun-disco';
   vista = nome;
   $$('section.vista').forEach((s) => s.classList.toggle('attiva', s.id === 'vista-' + nome));
   $$('nav.passi button').forEach((b) => b.classList.toggle('attivo', b.dataset.vista === nome));
-  const carica = { controlli: caricaControlli, rete: caricaReti, cartelle: caricaCartelle, anteprima: caricaAnteprima, avvio: aggiornaAvvio, telefono: caricaTelefono, pannello: aggiornaPannello, diagnosi: caricaDiagnosi }[nome];
+  const carica = { controlli: caricaControlli, rete: caricaReti, cartelle: caricaCartelle, anteprima: caricaAnteprima, avvio: aggiornaAvvio, telefono: caricaTelefono, pannello: aggiornaPannello, guida: aggiornaGuida, diagnosi: caricaDiagnosi }[nome];
   if (carica) Promise.resolve(carica()).catch(avviso);
   window.scrollTo(0, 0);
 }
@@ -62,7 +62,8 @@ async function aggiornaStato() {
   stato = s;
   testata();
   operazione();
-  if (primo || discoCambiato) mostra(s.fase);
+  if (vista === 'guida') aggiornaGuida(); // anche se l'HD arriva o se ne va: la guida resta aperta mentre la si segue
+  else if (primo || discoCambiato) mostra(s.fase);
   else if (vista === 'avvio') aggiornaAvvio();
   else if (vista === 'pannello') aggiornaPannello();
   $$('[data-op]').forEach((b) => { b.disabled = inCorso() || b.dataset.attesa === '1'; });
@@ -81,7 +82,7 @@ function testata() {
   const fatti = new Set(s.passi || []);
   if (s.preparato) fatti.add('cartelle');
   if (fatti.has('avvio')) fatti.add('anteprima');
-  $$('nav.passi button').forEach((b) => { b.classList.toggle('fatto', fatti.has(b.dataset.vista)); b.disabled = !s.presente && b.dataset.vista !== 'diagnosi'; });
+  $$('nav.passi button').forEach((b) => { b.classList.toggle('fatto', fatti.has(b.dataset.vista)); b.disabled = !s.presente && !SENZA_DISCO.includes(b.dataset.vista); });
   $('#diag-versione').textContent = s.versione;
 }
 
@@ -97,7 +98,7 @@ function operazione() {
   if (disegno !== opDisegnata) { opDisegnata = disegno; disegnaOperazione(op); }
   // a fine operazione si rinfresca la vista
   if (opPrecedente && opPrecedente.inizio === op.inizio && !opPrecedente.finita && op.finita) {
-    if (vista && vista !== 'avvio' && vista !== 'pannello') mostra(vista);
+    if (vista && !['avvio', 'pannello', 'guida'].includes(vista)) mostra(vista);
     if (!op.errore) { const inizio = op.inizio; setTimeout(() => { if (stato.operazione && stato.operazione.inizio === inizio && !stato.operazione.errore) nascondiOp(); }, op.nome.startsWith('Stacco') ? 15000 : 6000); }
   }
   opPrecedente = op;
@@ -497,6 +498,32 @@ function aggiornaPannello() {
     const b = pulsante(altro === 'cpu' ? 'Usa il processore' : 'Usa la scheda NVIDIA', async () => { try { await api('/api/volti', { volti: altro }); await avviaOp('/api/avvia'); } catch (e) { avviso(e); } }, 'pulsante');
     pv.appendChild(b);
   }
+}
+
+// ---------- guida ----------
+
+// Il testo cambia solo se serve: riscriverlo a ogni giro toglierebbe la selezione a chi sta copiando un indirizzo.
+function aggiornaGuida() {
+  const immich = `http://localhost:${stato.porta || 2284}`;
+  const metti = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  metti('#guida-dashboard', location.origin);
+  metti('#guida-immich', immich);
+  $('#guida-apri').href = immich;
+  $('#guida-spenta').classList.toggle('nascosto', stato.immich === 'acceso');
+  metti('#guida-spenta-testo', stato.immich === 'in avvio' ? 'La galleria si sta accendendo: aspetta un paio di minuti.' : 'La galleria adesso è spenta.');
+  const ind = stato.indirizzi || {};
+  const voci = [
+    [ind.nome, 'sulla stessa Wi-Fi del PC'],
+    [(ind.casa || [])[0], ind.nome ? 'se il primo non si apre' : 'sulla stessa Wi-Fi del PC'],
+    [(ind.tailscale || [])[0], 'anche fuori casa, con Tailscale acceso'],
+  ].filter((v) => v[0]);
+  const ul = $('#guida-indirizzi');
+  const disegno = JSON.stringify(voci);
+  if (ul.dataset.disegno === disegno) return;
+  ul.dataset.disegno = disegno;
+  ul.textContent = '';
+  voci.forEach(([indirizzo, quando]) => { const li = testo('li'); li.append(testo('b', indirizzo, 'da-copiare'), testo('span', ' ' + quando)); ul.appendChild(li); });
+  if (!voci.length) ul.appendChild(testo('li', 'Gli indirizzi compaiono qui quando l\'HD è collegato e la rete è autorizzata.'));
 }
 
 // ---------- diagnosi ----------

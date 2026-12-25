@@ -18,6 +18,7 @@ Il programma è in `launcher/`: un solo file per Windows e uno per Linux, senza 
 | **Avvio** | Accende Immich e aspetta che risponda. |
 | **Telefono** | QR per scaricare l'app (App Store e Google Play), QR per provare la rete, l'indirizzo da scrivere nell'app, cosa mettere se usi più di una Wi-Fi e i passi per iPhone e Android. |
 | **Pannello** | Per le volte successive: accendi o spegni, **Stacca in sicurezza**, copia del database, avvio automatico su quel PC. Avvisa se il PC è su una rete non autorizzata. |
+| **Guida** | Come aprire la dashboard e Immich dal PC e dagli altri dispositivi, cosa fare con altri HD, cosa guardare se qualcosa non si apre. Si legge anche con l'HD staccato. |
 | **Diagnosi** | Riconosce i problemi già incontrati e propone il rimedio. "Scrivi il rapporto" salva un riepilogo senza password in `_cloud-gallery\log`. |
 
 L'avvio automatico si sceglie PC per PC. Se è attivo, il launcher parte all'accesso a Windows senza aprire nulla, aspetta l'HD e accende la galleria quando c'è.
@@ -47,6 +48,19 @@ Se Windows rifiuta di espellerlo, la pagina lo dice e Immich resta spento finch�
 4. in alternativa salva i lavori aperti, spegni del tutto il PC con `shutdown /s /t 0` e stacca il cavo quando tutte le luci del PC sono spente. Con l'avvio rapido attivo, il normale "Arresta il sistema" non chiude davvero Windows.
 
 Se stacchi il cavo senza farlo, l'HD non ha le foto arrivate dopo l'ultima copia del database. L'app del telefono se ne accorge e le rimanda.
+
+## Altri HD
+
+Le istruzioni per la persona sono nella pagina **Guida**. Il launcher segue un HD solo per volta e lo riconosce dal numero di serie del volume (`seriale_volume` in `_cloud-gallery\config.json`).
+
+| Caso | Oggi |
+|---|---|
+| foto di un altro HD | si copiano sull'HD della galleria, in una cartella nuova, poi "Fai leggere le cartelle a Immich". `pc\unisci-immich.py cartella` copia solo i file che mancano e li rilegge: [9-unire-vecchio-immich.md](9-unire-vecchio-immich.md) |
+| un vecchio Immich | `pc\unisci-immich.py`, stessa guida |
+| seconda copia | solo a mano, a galleria spenta, senza verifica |
+| un HD nuovo al posto di quello della galleria | non ancora: con i soli file copiati `seriale_volume` resta quello vecchio, e il launcher continua ad aspettare l'HD di prima |
+
+Da fare, se serve: un secondo HD in sola lettura nella stessa galleria, la seconda copia automatica con verifica, il passaggio a un HD nuovo.
 
 ## Dove stanno i dati
 

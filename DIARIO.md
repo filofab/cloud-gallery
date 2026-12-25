@@ -6,7 +6,7 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 
 Aggiornato il 25/12/2026.
 
-- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, sano, 322 GB liberi.
+- **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, 322 GB liberi. Ricontrollato il 25/12: sano per Windows, nessun errore di lettura registrato. I contatori interni del disco (SMART) non sono ancora stati letti, perché serve il permesso di Windows.
 - **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
 - **Backup del telefono**: 1.716 file al 25/12, compresi i video delle Live Photo, tutti sull'HD in `D:\immich`, dove dal 25/12 ci sono anche i 5.327 file del vecchio Immich. La "Rete esterna" dell'app è impostata: a casa il telefono passa dall'indirizzo della Wi-Fi.
 - **Reti autorizzate sul PC: due**, la prima Wi-Fi di casa e una seconda, a cui il PC è collegato dal 24/12. Il telefono è arrivato alla galleria anche dalla seconda.
@@ -22,13 +22,15 @@ Aggiornato il 25/12/2026.
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
 | 1 | togliere da `E:` anteprime e video convertiti del vecchio Immich (36 GB): `python pc\unisci-immich.py superfluo --cancella`, solo con una nuova conferma della persona | Claude, persona | PC |
-| 2 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
-| 3 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
-| 4 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
-| 5 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
-| 6 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
-| 7 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
-| 8 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare; l'esportazione va rifatta) | tutti | pi5 |
+| 2 | ridurre a una volta al mese il controllo notturno di Immich, che oggi rilegge l'HD ogni notte fino a un'ora: va messo nelle impostazioni del launcher. Proposto alla persona | Claude, persona | PC |
+| 3 | leggere i contatori interni dell'HD (settori rovinati, ore di uso, temperatura), con il permesso di Windows | persona, Claude | PC |
+| 4 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
+| 5 | launcher, stacco dell'HD: dire chi lo usa e staccarlo anche quando lo tiene aperto solo Windows, come `pc\stacca-hd.ps1`. Serve uno stacco vero, con il permesso della persona | Claude, persona | PC |
+| 6 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
+| 7 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
+| 8 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
+| 9 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
+| 10 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare; l'esportazione va rifatta) | tutti | pi5 |
 
 ## Decisioni prese
 
@@ -59,7 +61,10 @@ Aggiornato il 25/12/2026.
 - Immich prova a cercare i volti una volta sola: se il servizio non risponde, quelle foto restano senza. Rimediano `scansiona.sh` sulla centrale e `completa` sul PC.
 - Immich legge ogni video **per intero**. Su un hard disk va fatto un file alla volta: con cinque insieme la lettura era scesa da 31 MB/s a meno di 1. Il disco da 1 TB è USB 2, quindi i suoi 450 GB di video richiedono più di 4 ore. Anche leggere un video mentre si elaborano le foto rallenta molto entrambi.
 - Immich salta le cartelle nascoste: sul disco sono 378 miniature di servizio, non foto vere.
-- **Una scheda SD da 64 GB dà errori di lettura su Windows** (20/12 e forse 11/10). Non è il disco da 1 TB, che non ha errori registrati. Da non usare per un Raspberry.
+- **Una o due schede SD da 64 GB danno errori su Windows** (11/10, 1/11 e 20/12). Non è il disco da 1 TB: controllato nel registro di Windows quale disco era collegato in quei momenti. Da non usare per un Raspberry.
+- **Un disco da 2 TB, collegato il 25 e 26/08 con un adattatore JMicron, ha dato 12.164 errori di lettura**: non usarlo per le copie.
+- **Immich v4 fa un controllo suo ogni notte alle 3**: rilegge i file arrivati dal telefono e dal vecchio Immich (101 GB), al massimo per un'ora, e cerca file mancanti o in più. Legge soltanto e non tocca l'archivio. Il launcher non lo limita ancora, quindi l'HD lavora ogni notte, contro quanto deciso nel piano.
+- **Se l'app è lenta, guardare prima il collegamento del telefono**: il server può essere velocissimo. L'app può restare su Tailscale anche a casa: si spegne Tailscale, si chiude l'app e si riapre.
 - Con un disco staccato, la scansione di Immich ne mette tutte le foto nel cestino: usare sempre gli script, che controllano prima.
 
 - **Docker Desktop sul PC** si blocca se resta un file di collegamento rovinato in `%LOCALAPPDATA%\Docker\run`: `pc\sblocca-docker.ps1` lo sistema, e la sorveglianza lo usa da sola. Avviato dall'app Claude, Docker vede una copia separata di quella cartella: va acceso dal terminale vero.
@@ -88,6 +93,9 @@ Aggiornato il 25/12/2026.
 - **Vecchio Immich portato su `D:`**: dalle 23:09 alle 00:39, 5.327 file (96,5 GB), nessuno fallito. Altri 354 c'erano già, arrivati dal telefono. I conti tornano: 13.069 foto e 3.443 video, prima 9.293 e 1.821. Ai 13 album sono state aggiunte 10.288 foto e video, i preferiti sono 241 e le 39 foto protette sono nella cartella protetta.
 - **Verifica riuscita** alle 1:21: riletti dall'HD tutti i 5.681 file (99,6 GB) in 41 minuti, identici agli originali. Album, preferiti, Live Photo e foto protette a posto. 46 video hanno l'ora corretta di 1 o 2 ore, perché Immich ora legge il fuso orario giusto. Chiave temporanea tolta, elenco dei file salvato sull'HD.
 - **Analisi non riuscite ripetute**: 2 video senza volti, 2 foto senza ricerca e una senza lettura del testo, tre delle quali dal 22/12. Ora non ne manca nessuna, a parte i 1.134 video vecchi mai letti.
+- **Stato controllato su richiesta della persona** (dalle 3:16 alle 3:30), senza cambiare nulla. Galleria accesa e veloce, database senza errori, un campione di 600 file tutto a posto, rete e firewall giusti. Il controllo notturno di Immich non aveva trovato problemi nei primi 4.200 file.
+- **App del telefono lenta: la causa è il collegamento del telefono, non il server.** Stava mandando tre video insieme a 1-9 Mbit/s, contro punte di 40-60 nei giorni scorsi, e passava da Tailscale pur essendo sulla Wi-Fi di casa. Consigliato alla persona di avvicinarsi al router, spegnere Tailscale e riaprire l'app. Esito ancora da sapere.
+- **Disco `E:`**: alle 22:28 del 24/12 Windows ha registrato una sola interruzione del collegamento USB. I file riletti quella sera erano tutti integri. Se si ripete, cambiare cavo o porta.
 
 ### 24/12/2026
 

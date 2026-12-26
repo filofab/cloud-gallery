@@ -104,8 +104,8 @@ func (a *App) agganciaGalleria(ctx context.Context) (nuovi bool) {
 	if a.agganciati == nil {
 		a.agganciati = map[string]string{}
 	}
-	arrivo := a.arrivo
-	rifai := a.agganciati[x.Nome] != "" && a.agganciati[x.Nome] != arrivo
+	segno := "x" + a.arrivo
+	rifai := a.agganciati[x.Nome] != "" && a.agganciati[x.Nome] != segno
 	a.mu.Unlock()
 	nuovi, err := a.aggancia(ctx, x, rifai)
 	modo := vistaWSL
@@ -115,10 +115,7 @@ func (a *App) agganciaGalleria(ctx context.Context) (nuovi bool) {
 	}
 	a.mu.Lock()
 	if err == nil {
-		a.agganciati[x.Nome] = arrivo + " " // mai vuoto, anche dove il nome interno non c'è
-		if arrivo != "" {
-			a.agganciati[x.Nome] = arrivo
-		}
+		a.agganciati[x.Nome] = segno
 	}
 	cambiato := a.locale.Vista != modo
 	a.locale.Vista = modo

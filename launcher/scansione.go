@@ -349,12 +349,18 @@ func (a *App) caricaDati(ctx context.Context) (*DatiAnteprima, error) {
 	if a.cfg != nil {
 		escluse = a.cfg.Escluse
 	}
-	chiave := fmt.Sprintf("%v|%s|%v", dati.indice.Creato.UnixNano(), dest, escluse)
+	chiave := fmt.Sprintf("%s|%v|%s|%v", a.p.Radice, dati.indice.Creato.UnixNano(), dest, escluse)
 	if dati.date != nil {
 		chiave += fmt.Sprintf("|%+v", dati.date.Impronta)
 	}
 	if dati.chiave != chiave {
 		dati.voci = costruisciVoci(dati.indice, dati.date, dest, escluse, giornoDi(time.Now()))
+		if a.soloAlcune() && dati.date != nil {
+			for i := range dati.voci { // in galleria c'è solo ciò che Immich conosce
+				_, conosciuto := dati.date.dataDi(dati.voci[i].Rel)
+				dati.voci[i].Galleria = conosciuto
+			}
+		}
 		dati.chiave = chiave
 	}
 	a.mu.Lock()

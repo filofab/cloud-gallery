@@ -227,6 +227,9 @@ async function caricaCartelle() {
   mostraProposta(v.destinazione, v.modificabile ? '' : ' Qui ci sono già foto del telefono: la cartella non si può più spostare.');
   $('#cartelle-indice').classList.toggle('nascosto', v.indicePronto);
   $('#cartelle-leggi').classList.toggle('nascosto', !v.raccolta);
+  $('#cartelle-altrove').classList.toggle('nascosto', !v.altrove);
+  $('#cartelle-albero').classList.toggle('nascosto', v.altrove);
+  $('#cartelle-salva').classList.toggle('nascosto', v.altrove);
   disegnaAlbero();
 }
 
@@ -606,5 +609,6 @@ function collega() {
 collega();
 collegaCerca();
 collegaMostra();
+collegaOrdine();
 aggiornaStato();
 setInterval(() => { aggiornaStato(); if (vista === 'anteprima' && anteprima && !anteprima.pronta) caricaAnteprima().catch(() => {}); }, 2000);

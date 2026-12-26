@@ -60,7 +60,19 @@ func (a *App) cartelleDisco(ctx context.Context, seriale, dentro string) (map[st
 		return map[string]any{"titolo": d.Titolo, "pronto": false}, nil
 	}
 	im, _ := a.leggiImmich(ctx)
+	if d.Tutto {
+		return nil, errors.New("le cartelle di questo HD si scelgono nella pagina Cartelle, quando è lui a ricevere le foto")
+	}
 	voci := elencaCartelle(idx, dentro, d.Cartelle, inGalleriaOra(nil, im, a.doveSta, d.Nome))
+	if d.Casa && dentro == "" { // le foto del telefono che stanno qui si vedono già
+		altre := voci[:0]
+		for _, v := range voci {
+			if !strings.EqualFold(v.Nome, "immich") {
+				altre = append(altre, v)
+			}
+		}
+		voci = altre
+	}
 	return map[string]any{"titolo": d.Titolo, "pronto": true, "creato": idx.Creato, "dentro": dentro, "voci": voci, "cartelle": d.Cartelle, "raccolta": d.Raccolta != ""}, nil
 }
 
@@ -144,9 +156,12 @@ func soloCartelleAlte(cartelle []string) []string {
 
 // daEscludere: cosa la raccolta di un altro HD non deve mai mostrare. Oltre ai file di servizio, le copie delle foto
 // che in galleria stanno nella cartella protetta: altrimenti si vedrebbero in quella normale.
-func daEscludere(nome string, cartelle []string, idx *Indice, im *DatiImmich) (modelli []string, protette int) {
+func daEscludere(nome string, casa bool, cartelle []string, idx *Indice, im *DatiImmich) (modelli []string, protette int) {
 	modelli = []string{"**/$RECYCLE.BIN/**", "**/System Volume Information/**", "**/lost+found/**", "**/Thumbs.db", "**/._*",
 		"/mnt/archivi/" + nome + "/_cloud-gallery/**"}
+	if casa {
+		modelli = append(modelli, "/mnt/archivi/"+nome+"/immich/**")
+	}
 	if idx == nil || im == nil {
 		return modelli, 0
 	}
@@ -184,8 +199,8 @@ func (a *App) mostraCartelle(ctx context.Context, seriale string, cartelle []str
 	a.mu.Lock()
 	inUso := seriale == a.serialeInUso()
 	a.mu.Unlock()
-	if inUso {
-		return errors.New("per l'HD della galleria le cartelle si scelgono nella pagina Cartelle")
+	if d.Tutto {
+		return errors.New("le cartelle di questo HD si scelgono nella pagina Cartelle, quando è lui a ricevere le foto")
 	}
 	if !a.presente || a.cfg == nil || !a.pingImmich(ctx) {
 		return errors.New("la galleria è spenta: accendila prima")
@@ -202,12 +217,14 @@ func (a *App) mostraCartelle(ctx context.Context, seriale string, cartelle []str
 			return fmt.Errorf("sul disco non trovo più la cartella %s: aggiorna l'elenco", c)
 		}
 	}
-	passo("Aggancio il disco alla galleria, in sola lettura")
-	if _, err := a.agganciaMostrato(ctx, d, v); err != nil {
-		return fmt.Errorf("la galleria non vede il disco: %v", err)
+	if !inUso { // quello in uso è già agganciato
+		passo("Aggancio il disco alla galleria, in sola lettura")
+		if _, err := a.agganciaMostrato(ctx, d, v); err != nil {
+			return fmt.Errorf("la galleria non vede il disco: %v", err)
+		}
 	}
 	im, _ := a.leggiImmich(ctx)
-	modelli, protette := daEscludere(d.Nome, cartelle, a.indiceDi(d.Nome), im)
+	modelli, protette := daEscludere(d.Nome, d.Casa, cartelle, a.indiceDi(d.Nome), im)
 	percorsi := make([]string, len(cartelle))
 	for i, c := range cartelle {
 		percorsi[i] = "/mnt/archivi/" + d.Nome + "/" + c
@@ -240,7 +257,7 @@ func (a *App) mostraCartelle(ctx context.Context, seriale string, cartelle []str
 	}
 	a.mu.Lock()
 	a.composeVisto = false // con più HD in galleria cambiano anche gli avvisi notturni di Immich
-	delete(a.completati, d.Raccolta)
+	delete(a.completati, d.Nome)
 	a.mu.Unlock()
 	if protette > 0 {
 		passo(fmt.Sprintf("%d foto restano fuori: in galleria sono nella cartella protetta", protette))
@@ -256,7 +273,8 @@ func (a *App) mostraCartelle(ctx context.Context, seriale string, cartelle []str
 
 // ---------- dischi che vanno e vengono ----------
 
-// agganciaMostrato rende visibile alla galleria un HD di cui si mostrano le foto.
+// agganciaMostrato rende visibile alla galleria un HD che non è quello in uso: le vecchie foto in sola lettura e, se ne
+// ha, quelle del telefono, che Immich deve poter spostare e cancellare.
 func (a *App) agganciaMostrato(ctx context.Context, d Disco, v Volume) (bool, error) {
 	a.mu.Lock()
 	if a.agganciati == nil {
@@ -265,7 +283,11 @@ func (a *App) agganciaMostrato(ctx context.Context, d Disco, v Volume) (bool, er
 	segno := "x" + v.Arrivo
 	prima := a.agganciati[d.Nome]
 	a.mu.Unlock()
-	nuovi, err := a.aggancia(ctx, Aggancio{Nome: d.Nome, Radice: v.Radice}, prima != "" && prima != segno)
+	x := Aggancio{Nome: d.Nome, Radice: v.Radice}
+	if d.Casa {
+		x.Casa = filepath.Join(v.Radice, "immich")
+	}
+	nuovi, err := a.aggancia(ctx, x, prima != "" && prima != segno)
 	if err != nil {
 		return false, err
 	}
@@ -290,7 +312,7 @@ func (a *App) seguiMostrati(ctx context.Context) {
 	var tutti []coppia
 	inUso := a.serialeInUso()
 	for _, d := range a.elencoDischi() {
-		if d.Raccolta == "" || d.Seriale == inUso {
+		if (d.Raccolta == "" && !d.Casa) || d.Seriale == inUso {
 			continue
 		}
 		x := coppia{d: d}
@@ -431,7 +453,7 @@ func (a *App) completaRaccolte(ctx context.Context) {
 	var pronte []Disco
 	inUso := a.serialeInUso()
 	for _, v := range a.volumi {
-		if d := a.dischi[v.Seriale]; d != nil && d.Raccolta != "" && d.Seriale != inUso && a.completati[d.Raccolta] != "x"+v.Arrivo {
+		if d := a.dischi[v.Seriale]; d != nil && ((d.Raccolta != "" && !d.Tutto) || d.Casa) && d.Seriale != inUso && a.completati[d.Nome] != "x"+v.Arrivo {
 			pronte = append(pronte, *d)
 		}
 	}
@@ -439,9 +461,8 @@ func (a *App) completaRaccolte(ctx context.Context) {
 	if len(pronte) == 0 {
 		return
 	}
-	stati := a.statiRaccolte(ctx)
 	code, err := a.codeImmich(ctx)
-	if err != nil || stati == nil {
+	if err != nil {
 		return
 	}
 	for _, n := range code {
@@ -458,12 +479,19 @@ func (a *App) completaRaccolte(ctx context.Context) {
 		if a.completati == nil {
 			a.completati = map[string]string{}
 		}
-		a.completati[d.Raccolta] = "x" + v.Arrivo
+		a.completati[d.Nome] = "x" + v.Arrivo
 		a.mu.Unlock()
-		if stati[d.Raccolta].DaLeggere == 0 || !idValido(d.Raccolta) {
+		var suoi []string
+		if idValido(d.Raccolta) && !d.Tutto {
+			suoi = append(suoi, `a."libraryId" = '`+d.Raccolta+`'`)
+		}
+		if d.Casa && nomeSicuro.MatchString(d.Nome) {
+			suoi = append(suoi, `starts_with(a."originalPath", '/mnt/dischi/`+d.Nome+`/')`)
+		}
+		if len(suoi) == 0 {
 			continue
 		}
-		r, err := a.psql(ctx, `select a.id from asset a where a."libraryId" = '`+d.Raccolta+`' and a."deletedAt" is null
+		r, err := a.psql(ctx, `select a.id from asset a where (`+strings.Join(suoi, " or ")+`) and a."deletedAt" is null and a.visibility <> 'hidden'
  and not exists (select 1 from asset_file f where f."assetId" = a.id and f.type = 'preview')`)
 		if err != nil || len(r) == 0 {
 			continue
@@ -522,7 +550,7 @@ var codeCheLeggono = []string{"library", "sidecar", "metadataExtraction", "thumb
 // valore restituito rimette in moto le code, che servono anche per gli altri dischi.
 func (a *App) lasciaImmich(ctx context.Context, d Disco, passo func(string)) (riprendi func(), err error) {
 	riprendi = func() {}
-	if d.Raccolta == "" || !a.agganciatoOra(d.Nome) || !a.conVista() {
+	if (d.Raccolta == "" && !d.Casa) || !a.agganciatoOra(d.Nome) || !a.conVista() {
 		return riprendi, nil
 	}
 	occupato := false

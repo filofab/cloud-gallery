@@ -91,6 +91,7 @@ type VistaCartelle struct {
 	Escluse      []string             `json:"escluse"`
 	IndicePronto bool                 `json:"indicePronto"`
 	Raccolta     bool                 `json:"raccolta"` // Immich ha già la raccolta di questo HD: si può farla rileggere
+	Altrove      bool                 `json:"altrove"`  // le cartelle di questo HD si scelgono nella pagina Dischi
 }
 
 func (a *App) vistaCartelle() (*VistaCartelle, error) {
@@ -102,6 +103,7 @@ func (a *App) vistaCartelle() (*VistaCartelle, error) {
 	if a.cfg != nil {
 		v.Escluse = append([]string{}, a.cfg.Escluse...)
 		v.Raccolta = a.cfg.Raccolta != ""
+		v.Altrove = a.soloAlcune()
 		dest = a.destRelativa()
 	} else {
 		v.Escluse = []string{}
@@ -166,6 +168,24 @@ func (a *App) vistaCartelle() (*VistaCartelle, error) {
 	}
 	sort.Slice(v.Cartelle, func(i, j int) bool { return pesoTotale(v.Cartelle[i].Somma) > pesoTotale(v.Cartelle[j].Somma) })
 	return v, nil
+}
+
+// soloAlcune: l'HD in uso è uno di quelli aggiunti dopo, di cui in galleria si vedono solo le cartelle scelte in Dischi.
+func (a *App) soloAlcune() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	d := a.dischi[a.serialeInUso()]
+	return a.cfg != nil && a.cfg.Raccolta == "" && d != nil && d.Casa && !d.Tutto && a.altraVoltaInUso()
+}
+
+// altraVoltaInUso: esiste un altro HD della galleria, quello da cui è partita. Va chiamata con a.mu preso.
+func (a *App) altraVoltaInUso() bool {
+	for _, d := range a.dischi {
+		if d.Tutto && d.Seriale != a.serialeInUso() {
+			return true
+		}
+	}
+	return false
 }
 
 func pesoTotale(s Somma) int64 { return s.Byte[0] + s.Byte[1] + s.Byte[2] }

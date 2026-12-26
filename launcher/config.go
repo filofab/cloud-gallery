@@ -30,6 +30,8 @@ type Config struct {
 	Progetto string `json:"progetto"`
 	Prefisso string `json:"prefisso_contenitori"`
 	Raccolta string `json:"raccolta,omitempty"` // id della raccolta di Immich che legge l'HD
+	Galleria string `json:"galleria,omitempty"` // uguale su tutti gli HD della stessa galleria
+	Soglia   int64  `json:"soglia,omitempty"`   // spazio da lasciare libero prima di passare al prossimo HD
 }
 
 // Segreti sta sull'HD in un file a parte: chi ha l'HD ha già le foto, ma non va mai su GitHub né in chat.
@@ -99,7 +101,8 @@ type StatoLocale struct {
 	Seriale         string    `json:"seriale_volume"`
 	Radice          string    `json:"ultima_radice"`
 	Generazione     int       `json:"generazione_db"`
-	DiscoDB         string    `json:"disco_del_database"` // l'HD a cui appartiene il database di questo PC
+	DiscoDB         string    `json:"disco_del_database"` // l'ultimo HD usato con il database di questo PC
+	GalleriaDB      string    `json:"galleria_del_database,omitempty"`
 	Impronta        Impronta  `json:"impronta_copia"`
 	OraCopia        time.Time `json:"ora_copia"`
 	CopieOggi       int       `json:"copie_oggi"`
@@ -109,6 +112,14 @@ type StatoLocale struct {
 	FermatoAMano    bool      `json:"fermato_a_mano"`
 	Staccato        bool      `json:"staccato_in_sicurezza"`
 	Vista           string    `json:"vista,omitempty"` // come Docker vede gli HD su questo PC: "wsl" o "diretta"
+
+	AnteprimeHD map[string]CopiaAnteprime `json:"anteprime_per_hd,omitempty"`
+}
+
+// CopiaAnteprime: fin dove arriva la copia delle anteprime su un HD. Ogni HD della galleria ha la sua.
+type CopiaAnteprime struct {
+	Fino   time.Time `json:"fino"`
+	Ultima string    `json:"ultima,omitempty"` // l'ultimo anteprime-*.tar di quell'HD che questo PC ha già
 }
 
 // Impronta riassume il contenuto del database: se non cambia, non serve una copia nuova.

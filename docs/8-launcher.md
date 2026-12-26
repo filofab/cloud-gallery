@@ -66,6 +66,7 @@ Le istruzioni per la persona sono nella pagina **Guida**. I dischi si riconoscon
 | Caso | Cosa fare |
 |---|---|
 | foto di un altro HD in galleria | Dischi, "Mostra le sue foto in galleria": restano su quell'HD, in sola lettura |
+| HD della galleria quasi pieno, o da staccare senza spegnere tutto | Dischi, "Dove vanno le foto nuove": si aggiunge un altro HD e si sceglie l'ordine |
 | un vecchio Immich | `pc\unisci-immich.py`: [9-unire-vecchio-immich.md](9-unire-vecchio-immich.md). Mostrare le sue cartelle non porta album, preferiti e volti |
 | seconda copia | per ora solo a mano, a galleria spenta, senza verifica |
 | un HD nuovo al posto di quello della galleria | non ancora: con i soli file copiati il numero di serie resta quello vecchio, e il launcher continua ad aspettare l'HD di prima |
@@ -78,6 +79,18 @@ Le istruzioni per la persona sono nella pagina **Guida**. I dischi si riconoscon
 - **La cartella protetta**: le copie di quelle foto che stanno su un altro HD restano fuori dalla raccolta, altrimenti si vedrebbero nella galleria normale. Non compaiono nemmeno in Cerca.
 - Con più HD in galleria si spengono due controlli notturni di Immich, quelli sui file "mancanti" e "in più": con un HD staccato darebbero falsi allarmi, con un pulsante per cancellare. Quello sulle impronte resta acceso.
 - Vale per Windows. Su Linux arriva con la fase 3 del piano.
+
+### L'ordine in cui riempire gli HD
+
+Le foto del telefono vanno sul primo HD dell'elenco che è collegato e ha più di 20 GB liberi (il limite si può cambiare). Il cambio ferma Immich per pochi secondi e aspetta che il telefono abbia finito, a meno che l'HD non stia per riempirsi del tutto.
+
+- **Come funziona**: per Immich l'HD in uso è `/data`, gli altri sono `/mnt/dischi/<nome>`. Al cambio, a Immich fermo, il launcher salva il database e riscrive quei percorsi in una sola transazione, come fa Immich quando gli si cambia cartella. Quale HD sia `/data` è scritto nel database, insieme ai percorsi: se il PC si spegne a metà, alla riaccensione tutto si rimette in pari. Il codice è in `launcher/ordine.go`.
+- **Se il nuovo HD non va**, la galleria torna su quello di prima e la pagina dice perché. Riprova dopo un'ora, quando lo si ricollega o quando si salva di nuovo l'ordine.
+- **Cavo strappato**: dopo circa un minuto continua sul prossimo HD.
+- **Ogni HD dell'elenco** ha la sua cartella `immich` e una copia di impostazioni, database e anteprime: anche da solo può accendere la galleria su un altro PC. Se la stessa galleria va avanti su due PC con HD diversi, il launcher si ferma: le due versioni non si possono unire da sole.
+- **Foto cambiate**: quando cambi data o descrizione, Immich sposta la foto sull'HD in uso. Resta intera.
+- **Cestino svuotato con un HD staccato**: i file delle foto cancellate restano su quell'HD, perché Immich non lo può raggiungere.
+- **Formati**: non FAT32, che non accetta file sopra i 4 GB.
 
 ### L'elenco dei file
 

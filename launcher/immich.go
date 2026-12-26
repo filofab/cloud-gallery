@@ -510,6 +510,32 @@ func (a *App) aspettaDatabase(ctx context.Context) error {
 
 // ---------- anteprime ----------
 
+// anteprimeDi: a che punto è la copia delle anteprime sull'HD in uso. Fino al 26/12/2026 l'HD era uno solo.
+func (a *App) anteprimeDi() CopiaAnteprime {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if c, ok := a.locale.AnteprimeHD[a.cfg.NomeDisco]; ok {
+		return c
+	}
+	if len(a.locale.AnteprimeHD) == 0 && (a.locale.DiscoDB == "" || a.locale.DiscoDB == a.cfg.NomeDisco) {
+		return CopiaAnteprime{Fino: a.locale.AnteprimeFino, Ultima: a.locale.UltimaAnteprima}
+	}
+	return CopiaAnteprime{}
+}
+
+func (a *App) segnaAnteprime(c CopiaAnteprime) {
+	a.mu.Lock()
+	if a.locale.AnteprimeHD == nil {
+		a.locale.AnteprimeHD = map[string]CopiaAnteprime{}
+		if a.locale.DiscoDB != "" && !a.locale.AnteprimeFino.IsZero() {
+			a.locale.AnteprimeHD[a.locale.DiscoDB] = CopiaAnteprime{Fino: a.locale.AnteprimeFino, Ultima: a.locale.UltimaAnteprima}
+		}
+	}
+	a.locale.AnteprimeHD[a.cfg.NomeDisco] = c
+	a.mu.Unlock()
+	a.salvaLocale()
+}
+
 // salvaAnteprime scrive sull'HD le anteprime nuove in un unico file (la prima volta tutte).
 // Un file per volta, mai riscritto: l'HD lavora in sequenza e i file vecchi restano intatti.
 func (a *App) salvaAnteprime(ctx context.Context, passo func(string)) error {
@@ -517,9 +543,7 @@ func (a *App) salvaAnteprime(ctx context.Context, passo func(string)) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	a.mu.Lock()
-	da := a.locale.AnteprimeFino
-	a.mu.Unlock()
+	da := a.anteprimeDi().Fino
 	esistenti, _ := filepath.Glob(filepath.Join(dir, "anteprime-*.tar"))
 	if len(esistenti) == 0 {
 		da = time.Time{}
@@ -552,13 +576,12 @@ mv /a/%[1]s.tmp /a/%[1]s; echo $n`, nome, filtro)
 		return fmt.Errorf("anteprime non salvate: %v", err)
 	}
 	risultato := ultimaRiga(out)
-	a.mu.Lock()
-	a.locale.AnteprimeFino = inizio
+	c := a.anteprimeDi()
+	c.Fino = inizio
 	if risultato != "vuoto" {
-		a.locale.UltimaAnteprima = nome
+		c.Ultima = nome
 	}
-	a.mu.Unlock()
-	a.salvaLocale()
+	a.segnaAnteprime(c)
 	if risultato == "vuoto" {
 		return nil
 	}
@@ -572,9 +595,7 @@ func (a *App) rimettiAnteprime(ctx context.Context, passo func(string)) error {
 	dir := a.p.CG("anteprime")
 	tutti, _ := filepath.Glob(filepath.Join(dir, "anteprime-*.tar"))
 	sort.Strings(tutti)
-	a.mu.Lock()
-	ultima := a.locale.UltimaAnteprima
-	a.mu.Unlock()
+	ultima := a.anteprimeDi().Ultima
 	var nuovi []string
 	var peso int64
 	for _, f := range tutti {
@@ -599,11 +620,7 @@ func (a *App) rimettiAnteprime(ctx context.Context, passo func(string)) error {
 		passo("Anteprime non copiate: la galleria funziona, ma alcune immagini piccole mancheranno (vedi Diagnosi)")
 		return nil
 	}
-	a.mu.Lock()
-	a.locale.UltimaAnteprima = nuovi[len(nuovi)-1]
-	a.locale.AnteprimeFino = time.Now()
-	a.mu.Unlock()
-	a.salvaLocale()
+	a.segnaAnteprime(CopiaAnteprime{Fino: time.Now(), Ultima: nuovi[len(nuovi)-1]})
 	logf("anteprime copiate dall'HD: %d file .tar", len(nuovi))
 	return nil
 }

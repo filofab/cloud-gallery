@@ -69,6 +69,16 @@ services:
         bind:
           create_host_path: false
           propagation: rslave
+      # Le foto del telefono che stanno sugli altri HD della galleria. Si scrive solo dove c'è davvero un HD: nella
+      # cartella vuota di uno staccato no, altrimenti qualcosa finirebbe nella memoria del PC e andrebbe perso.
+      - type: bind
+        source: {{.Dischi}}
+        target: /mnt/dischi
+        read_only: true
+        bind:
+          create_host_path: false
+          propagation: rslave
+          recursive: writable
 {{- else}}
       - type: bind
         source: {{.Archivio}}
@@ -219,7 +229,7 @@ func (a *App) altriInGalleria() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for _, d := range a.dischi {
-		if d.Raccolta != "" && d.Seriale != a.serialeInUso() {
+		if (d.Raccolta != "" || d.Casa) && d.Seriale != a.serialeInUso() {
 			return true
 		}
 	}
@@ -240,6 +250,7 @@ func (a *App) composeGalleria() ([]byte, error) {
 		"Casa":      yamlStringa(a.sorgenteCasa()),
 		"ConVista":  a.conVista(),
 		"Archivi":   yamlStringa(cartellaVistaMotore + "/" + a.prog.Nome + "/archivi"),
+		"Dischi":    yamlStringa(cartellaVistaMotore + "/" + a.prog.Nome + "/dischi"),
 		"SulPC":     cartelleSulPC,
 		"Archivio":  yamlStringa(sorgenteDocker(a.p.Radice)),
 		"NomeDisco": a.cfg.NomeDisco,

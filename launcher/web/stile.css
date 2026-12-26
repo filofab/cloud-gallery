@@ -242,6 +242,15 @@ pre.registro { background: var(--superficie-2); border-radius: 8px; padding: 10p
 #dischi-ignorati summary { cursor: pointer; font-weight: 600; }
 #dischi-ignorati[open] summary { margin-bottom: 10px; }
 
+.ordine { list-style: none; padding: 0; margin: 0; counter-reset: posto; }
+.ordine li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 9px 0; border-top: 1px solid var(--bordo); counter-increment: posto; }
+.ordine li:first-child { border-top: 0; }
+.ordine-nome { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.ordine-nome::before { content: counter(posto) '.'; display: inline-block; width: 1.6em; color: var(--testo-2); }
+.ordine-nome .distintivo { margin-left: 8px; }
+.pulsante.mini { padding: 3px 10px; }
+input[type=number] { border: 1px solid var(--bordo); border-radius: 8px; padding: 5px 8px; background: var(--superficie); }
+
 /* cerca */
 input[type=search] { width: 100%; padding: 12px 14px; font-size: 1.1rem; border: 1px solid var(--bordo); border-radius: 10px; background: var(--superficie); }
 select { border: 1px solid var(--bordo); border-radius: 8px; padding: 6px 8px; background: var(--superficie); max-width: 100%; }

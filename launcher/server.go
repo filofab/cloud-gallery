@@ -219,7 +219,30 @@ func (a *App) avviaServer() error {
 		})
 	})
 	post("/api/ferma", func(r *http.Request) (any, error) { return ok(), a.esegui("Spengo la galleria", a.ferma) })
-	post("/api/stacca", func(r *http.Request) (any, error) { return ok(), a.esegui("Stacco l'HD in sicurezza", a.stacca) })
+	post("/api/stacca", func(r *http.Request) (any, error) {
+		a.mu.Lock()
+		s := a.serialeInUso()
+		a.mu.Unlock()
+		return ok(), a.esegui("Stacco l'HD in sicurezza", func(ctx context.Context, passo func(string)) error {
+			if _, trovato := a.volume(s); !trovato {
+				return a.stacca(ctx, passo)
+			}
+			return a.staccaDisco(ctx, s, passo)
+		})
+	})
+	post("/api/ordine", func(r *http.Request) (any, error) {
+		var q struct {
+			Ordine []string
+			Soglia int64
+		}
+		if err := leggiCorpo(r, &q); err != nil {
+			return nil, err
+		}
+		if a.inCorso() {
+			return nil, errOccupato
+		}
+		return ok(), a.impostaOrdine(r.Context(), q.Ordine, q.Soglia)
+	})
 	get("/api/dischi", func(r *http.Request) (any, error) { return a.vistaDischi(r.Context()), nil })
 	get("/api/dischi/cartelle", func(r *http.Request) (any, error) {
 		return a.cartelleDisco(r.Context(), r.URL.Query().Get("seriale"), strings.Trim(r.URL.Query().Get("dentro"), "/"))

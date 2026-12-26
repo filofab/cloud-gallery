@@ -25,7 +25,7 @@ Aggiornato il 26/12/2026.
 | 2 | leggere i contatori interni dell'HD (settori rovinati, ore di uso, temperatura), con il permesso di Windows | persona, Claude | PC |
 | 3 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
 | 4 | provare dalla pagina Dischi lo stacco vero dell'SSD e poi dell'HD della galleria, togliendo e rimettendo i cavi. Per `D:` la galleria resta spenta finché non lo si ricollega | persona | PC |
-| 5 | **launcher con più HD** (piano approvato dalla persona il 25/12): fatte Dischi, Cerca e le foto degli altri HD in galleria. Restano l'ordine in cui riempirli, clona e sposta | Claude | PC |
+| 5 | **launcher con più HD** (piano approvato dalla persona il 25/12): fatte Dischi, Cerca, le foto degli altri HD in galleria e l'ordine in cui riempirli. Resta clona e sposta | Claude | PC |
 | 6 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
 | 7 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
 | 8 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
@@ -97,8 +97,10 @@ Aggiornato il 26/12/2026.
 
 - **Launcher, parte 1: pagina Dischi**, provata con il launcher vero su una galleria finta con due HD finti (41 controlli riusciti, compreso il cavo strappato a galleria accesa; altri 2 erano sbagliati nella prova stessa e sono stati rifatti) e poi messa in funzione. Aggancia da sé gli HD a Docker: uno collegato dopo si vede subito, senza riavvii. Prima di espellerne uno lo fa lasciare alla parte Linux di Windows, senza mai forzare.
 - **Passaggio della galleria vera**: ferma per circa 5 secondi, conti identici prima e dopo (13.120 foto, 3.479 video, 492 persone). Riletti dal collegamento nuovo 60 originali del telefono, impronte giuste, e controllato il peso di 200 vecchie foto.
-- **Launcher, parte 2: Cerca e foto degli altri HD**, provata su una galleria finta (45 controlli riusciti) e messa in funzione senza fermare quella vera. Cerca in 58.475 file tra i due dischi. Verificato sui dati veri che le 62 foto protette non si trovino, nemmeno le loro copie sull'SSD.
+- **Launcher, parte 2: Cerca e foto degli altri HD**, provata su una galleria finta (49 controlli riusciti) e messa in funzione senza fermare quella vera. Cerca in 58.475 file tra i due dischi. Verificato sui dati veri che le 62 foto protette non si trovino, nemmeno le loro copie sull'SSD.
 - **Difetto trovato dalle prove e corretto**: subito dopo uno stacco la sorveglianza riagganciava il disco appena tolto. Provati anche lo stacco mentre Immich sta leggendo, che non perde nulla, e una rilettura delle cartelle a disco assente.
+- **Launcher, parte 3: ordine in cui riempire gli HD**, provata su una galleria finta con due HD (45 controlli riusciti) e messa in funzione: galleria vera ferma circa 4 secondi, conti identici. Provati il primo HD pieno, staccato, strappato, il ritorno, l'interruzione a metà cambio e un secondo HD inutilizzabile: nessuna foto persa o mescolata. **Sulla galleria vera riceve foto solo `D:`**, finché la persona non aggiunge un altro HD.
+- **Difetto trovato dalle prove e corretto**: se il secondo HD non andava, il launcher riprovava di continuo, fermando la galleria ogni mezzo minuto. Ora aspetta un'ora, o che lo si ricolleghi.
 - **SSD aggiunto ai dischi conosciuti** da Claude, per poterci cercare dentro. Le sue foto non sono state messe in galleria: lo sceglie la persona, dalla pagina Dischi.
 - **Non ancora provato**: lo stacco vero di un disco dal pulsante della pagina.
 

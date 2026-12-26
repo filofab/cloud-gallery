@@ -78,6 +78,9 @@ type App struct {
 	statiOra   time.Time
 	completati map[string]string // raccolte già ricontrollate da quando l'HD è collegato
 	voltiDopo  bool              // finite le anteprime, cercare i volti delle foto rilette
+	assenteDal time.Time         // da quando l'HD in uso non c'è
+	guasti     map[string]guasto // HD su cui il cambio non è riuscito, per numero di serie
+	immichOra  time.Time         // ultima domanda al database per i conti della pagina
 }
 
 // DiscoNoto: l'ultimo HD della galleria usato su questo PC, da aspettare all'accensione.
@@ -85,6 +88,7 @@ type DiscoNoto struct {
 	Seriale  string `json:"seriale_volume"`
 	Radice   string `json:"ultima_radice"`
 	Progetto string `json:"progetto"`
+	Prefisso string `json:"prefisso,omitempty"`
 }
 
 // dirProgetto: la cartella del PC con stato e file di Docker della galleria di questo HD.
@@ -115,6 +119,15 @@ func nuovaApp(o Opzioni) *App {
 			a.locale.Staccato = false
 			a.salvaLocale()
 		}
+	} else if a.noto.Progetto != "" && o.Progetto == "" {
+		// l'HD in uso non c'è, ma un altro della stessa galleria potrebbe continuare
+		a.prog = Progetto{Nome: a.noto.Progetto, Prefisso: a.noto.Prefisso}
+		if a.prog.Prefisso == "" {
+			a.prog.Prefisso = progettoPredefinito().Prefisso
+		}
+		_ = leggiJSON(a.dirProgetto("stato.json"), a.locale)
+	} else if o.Progetto != "" {
+		_ = leggiJSON(a.dirProgetto("stato.json"), a.locale)
 	}
 	a.caricaDischi()
 	logf("launcher %s acceso su %s (%s)", versione, nomePC(), sistemaOperativo())
@@ -125,6 +138,9 @@ func nuovaApp(o Opzioni) *App {
 func (a *App) collegaDisco(radice string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.p.Radice != radice {
+		a.dati = nil // l'anteprima era di un altro HD
+	}
 	a.p.Radice = radice
 	a.presente = true
 	a.arrivo = a.arrivoDi(radice)
@@ -168,10 +184,14 @@ func (a *App) collegaDisco(radice string) {
 // registraDisco annota su questo PC quale HD usa il launcher. Da quel momento pc/analizza.ps1 si fa da parte:
 // durante il passaggio si aspetta quindi che tutto sia riuscito. Va chiamata con a.mu preso.
 func (a *App) registraDisco() {
-	if a.cfg == nil || a.cfg.Seriale == "" || (a.noto.Seriale == a.cfg.Seriale && a.noto.Radice == a.p.Radice) {
+	n := DiscoNoto{Radice: a.p.Radice, Progetto: a.prog.Nome, Prefisso: a.prog.Prefisso}
+	if a.cfg != nil {
+		n.Seriale = a.cfg.Seriale
+	}
+	if n.Seriale == "" || a.noto == n {
 		return
 	}
-	a.noto = DiscoNoto{Seriale: a.cfg.Seriale, Radice: a.p.Radice, Progetto: a.prog.Nome}
+	a.noto = n
 	_ = scriviJSON(a.p.Loc("disco.json"), a.noto)
 }
 
@@ -353,6 +373,9 @@ func (a *App) accendi(ctx context.Context, passo func(string)) error {
 
 func (a *App) accendiDentro(ctx context.Context, passo func(string)) error {
 	passo("Controllo l'HD")
+	if err := a.assicuraGalleria(); err != nil {
+		return fmt.Errorf("non riesco a scrivere sull'HD: %v", err)
+	}
 	if a.inv == nil || time.Since(a.invOra) > 10*time.Minute {
 		a.aggiornaInventario(ctx)
 	}
@@ -399,9 +422,18 @@ func (a *App) accendiDentro(ctx context.Context, passo func(string)) error {
 	}
 	hd := a.leggiStatoDB()
 	a.mu.Lock()
-	diQuesto := a.locale.DiscoDB == "" || a.locale.DiscoDB == a.cfg.NomeDisco
+	stessoHD := a.locale.DiscoDB == "" || a.locale.DiscoDB == a.cfg.NomeDisco
+	diQuesto := stessoHD || (a.locale.GalleriaDB != "" && a.locale.GalleriaDB == a.cfg.Galleria)
+	ultimaCopia, altroHD := a.locale.OraCopia, a.locale.DiscoDB
 	a.mu.Unlock()
 	d := decidi(hd, impLocale, a.macchina.ID, vuoto, diQuesto)
+	if d == Ripristina && !vuoto && !stessoHD && diQuesto {
+		// Questo HD torna dopo che la galleria è andata avanti con un altro HD della stessa galleria.
+		if hd.Ora.After(ultimaCopia) {
+			return fmt.Errorf("questo HD è stato usato su %s il %s, mentre qui la galleria è andata avanti con %s: le due versioni non si possono unire da sole. Mi fermo per non perdere nulla", hd.NomePC, hd.Ora.Local().Format("02/01 alle 15:04"), altroHD)
+		}
+		d = UsaLocale
+	}
 	logf("database: %s (PC: %d foto, %d persone; HD: %s)", d, impLocale.Foto, impLocale.Persone, descriviCopia(hd))
 	if d == Conflitto {
 		return fmt.Errorf("il database di questo PC appartiene all'HD %q e questo HD non ha ancora una copia: per non mescolare due gallerie mi fermo", a.locale.DiscoDB)
@@ -431,6 +463,9 @@ func (a *App) accendiDentro(ctx context.Context, passo func(string)) error {
 		passo("L'HD non ha ancora una copia del database: la faccio appena Immich è acceso")
 	}
 	if err := a.preparaVolumeDati(ctx); err != nil {
+		return err
+	}
+	if err := a.allineaPercorsi(ctx, passo); err != nil {
 		return err
 	}
 	passo("Accendo Immich")
@@ -487,9 +522,14 @@ func (a *App) accendiDentro(ctx context.Context, passo func(string)) error {
 		}
 	}
 	a.mu.Lock()
-	a.locale.DiscoDB = a.cfg.NomeDisco
+	a.locale.DiscoDB, a.locale.GalleriaDB = a.cfg.NomeDisco, a.cfg.Galleria
 	a.mu.Unlock()
 	a.salvaLocale()
+	if d == NuovoImmich {
+		if err := a.allineaPercorsi(ctx, passo); err != nil { // le tabelle sono nate adesso
+			avvisof("HD in uso non scritto nel database: %v", err)
+		}
+	}
 	if d == PrimaCopia {
 		if _, err := a.copiaDatabase(ctx, "prima copia", true, passo); err != nil {
 			avvisof("prima copia del database rimandata: %v", err)
@@ -815,9 +855,14 @@ func (a *App) giro() {
 		}
 	}
 	if radice == "" {
-		reg.cambio("aspetto il disco")
+		if !a.riserva(ctx) {
+			reg.cambio("aspetto il disco")
+		}
 		return
 	}
+	a.mu.Lock()
+	a.assenteDal = time.Time{}
+	a.mu.Unlock()
 	if a.cfg == nil || !a.passoFatto("avvio") {
 		reg.cambio("disco collegato: la galleria su questo PC è da preparare nella pagina del launcher")
 		return
@@ -859,7 +904,7 @@ func (a *App) giro() {
 	if !a.composeVisto {
 		if !a.composeCambiato() {
 			a.composeVisto = true
-		} else if imp, err := a.leggiImpronta(ctx); err == nil && time.Since(quandoCambiato(imp.Ultima)) >= 2*time.Minute {
+		} else if imp, err := a.leggiImpronta(ctx); err == nil && time.Since(quandoCambiato(imp.Ultima)) >= a.quiete() {
 			a.composeVisto = true
 			reg.cambio("la configurazione è cambiata: riaccendo Immich")
 			_ = a.esegui("Aggiorno la galleria alla configurazione nuova", a.accendi)
@@ -902,6 +947,9 @@ func (a *App) giro() {
 	a.guardiaRaccolte(ctx)
 	a.completaRaccolte(ctx)
 	a.voltiMancanti(ctx)
+	if a.seguiOrdine(ctx) {
+		return
+	}
 	if a.leggiElenchiVecchi() {
 		return
 	}
@@ -938,9 +986,9 @@ func (a *App) forseCopia(ctx context.Context) {
 	if err != nil {
 		return
 	}
+	anteprime := a.anteprimeDi().Fino
 	a.mu.Lock()
 	oraCopia, copieOggi, giorno, uguale := a.locale.OraCopia, a.locale.CopieOggi, a.locale.GiornoCopie, a.locale.Impronta == imp
-	anteprime := a.locale.AnteprimeFino
 	a.mu.Unlock()
 	if giorno != time.Now().Format("2006-01-02") {
 		copieOggi = 0

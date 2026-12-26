@@ -113,11 +113,11 @@ func TestCartelleDisco(t *testing.T) {
 	if v := soloCartelleAlte([]string{"b/c", "a", "/b/", "a/x", "../fuori", "b", "ab"}); !reflect.DeepEqual(v, []string{"a", "ab", "b"}) {
 		t.Errorf("cartelle comprese in altre: %v", v)
 	}
-	m, n := daEscludere("ssd", []string{"Vecchie"}, indici["ssd"], im)
+	m, n := daEscludere("ssd", false, []string{"Vecchie"}, indici["ssd"], im)
 	if n != 1 || m[len(m)-1] != "/mnt/archivi/ssd/Vecchie/segreta.jpg" {
 		t.Errorf("le copie delle foto protette restano fuori: %d %v", n, m)
 	}
-	if _, n := daEscludere("ssd", []string{"Droni"}, indici["ssd"], im); n != 0 {
+	if _, n := daEscludere("ssd", true, []string{"Droni"}, indici["ssd"], im); n != 0 {
 		t.Errorf("fuori dalle cartelle scelte non serve: %d", n)
 	}
 }

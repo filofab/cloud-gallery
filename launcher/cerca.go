@@ -91,15 +91,47 @@ func (a *App) leggiImmich(ctx context.Context) (*DatiImmich, error) {
 	return tieni(d), nil
 }
 
+// rinfrescaImmich aggiorna i conti in sottofondo mentre si guarda la pagina, al massimo ogni 20 secondi.
+func (a *App) rinfrescaImmich() {
+	a.mu.Lock()
+	fare := time.Since(a.immichOra) > 20*time.Second
+	if fare {
+		a.immichOra = time.Now()
+	}
+	a.mu.Unlock()
+	if fare {
+		go func() { _, _ = a.leggiImmich(context.Background()) }()
+	}
+}
+
+// immichInMente: l'ultima risposta del database, senza chiedere di nuovo.
+func (a *App) immichInMente() (*DatiImmich, bool) {
+	a.mu.Lock()
+	im := a.immichDati
+	a.mu.Unlock()
+	if im == nil {
+		var d DatiImmich
+		if leggiGzipJSON(a.dirProgetto("immich.json.gz"), &d) != nil {
+			return nil, false
+		}
+		im = &d
+		a.mu.Lock()
+		a.immichDati = im
+		a.mu.Unlock()
+	}
+	return im, true
+}
+
 // doveSta traduce un percorso di Immich: su quale disco è il file, e dove.
 func (a *App) doveSta(p string) (disco, rel string, ok bool) {
-	if a.cfg == nil {
-		return "", "", false
-	}
 	if r, trovato := strings.CutPrefix(p, "/mnt/archivi/"); trovato {
 		return strings.Cut(r, "/")
 	}
-	if strings.HasPrefix(p, "/data/library/") || strings.HasPrefix(p, "/data/upload/") {
+	if r, trovato := strings.CutPrefix(p, "/mnt/dischi/"); trovato { // foto del telefono su un HD che ora non è in uso
+		disco, rel, ok = strings.Cut(r, "/")
+		return disco, "immich/" + rel, ok
+	}
+	if a.cfg != nil && (strings.HasPrefix(p, "/data/library/") || strings.HasPrefix(p, "/data/upload/")) {
 		if d := a.destRelativa(); d != "" {
 			return a.cfg.NomeDisco, d + "/" + strings.TrimPrefix(p, "/data/"), true
 		}
@@ -360,6 +392,8 @@ func (a *App) ricercaPronta(ctx context.Context) (*ricerca, error) {
 		}
 		if a.cfg != nil && d.Nome == a.cfg.NomeDisco {
 			dest[d.Nome] = a.destRelativa()
+		} else if d.Casa {
+			dest[d.Nome] = "immich"
 		}
 	}
 	if prima != nil && prima.chiave == chiave {

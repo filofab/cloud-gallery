@@ -31,6 +31,9 @@ type Disco struct {
 	Galleria bool      `json:"galleria,omitempty"` // ha dentro una galleria
 	Raccolta string    `json:"raccolta,omitempty"` // id della raccolta di Immich che mostra le sue foto
 	Cartelle []string  `json:"cartelle,omitempty"` // le cartelle che si vedono in galleria
+	Tutto    bool      `json:"tutto,omitempty"`    // si vede tutto l'HD, tranne le cartelle escluse (pagina Cartelle)
+	Casa     bool      `json:"casa,omitempty"`     // ha la cartella "immich" di questa galleria, con foto del telefono
+	Ordine   int       `json:"ordine,omitempty"`   // posto nell'elenco di chi riceve le foto nuove, da 1
 }
 
 // Volume: un disco collegato in questo momento. Prima arriva ciò che si sa subito, poi modello e salute.
@@ -210,6 +213,12 @@ func (a *App) segnaDischi(volumi []Volume, ora time.Time) []string {
 		}
 		if v.Seriale == inUso {
 			d.Noto, d.Ignorato = true, false
+			if a.cfg != nil && a.cfg.Seriale == v.Seriale {
+				d.Casa = true
+				if a.cfg.Raccolta != "" {
+					d.Raccolta, d.Tutto = a.cfg.Raccolta, true
+				}
+			}
 		}
 		d.Totale, d.Libero, d.FS, d.Lettera, d.Visto = v.Totale, v.Libero, v.FS, v.Radice, ora
 		if v.Letti {
@@ -435,6 +444,9 @@ func (a *App) ignoraDisco(seriale string) error {
 		if len(d.Cartelle) > 0 {
 			return errors.New("le sue foto sono in galleria: prima toglile, da Foto in galleria")
 		}
+		if d.Casa {
+			return errors.New("ci sono sopra delle foto del telefono: non si può ignorare")
+		}
 		d.Noto, d.Ignorato = false, true
 		return nil
 	})
@@ -467,9 +479,9 @@ func (a *App) dimenticaDisco(seriale string) error {
 		return errors.New("è l'HD della galleria: non si può dimenticare")
 	}
 	d := a.dischi[seriale]
-	if d != nil && len(d.Cartelle) > 0 {
+	if d != nil && (len(d.Cartelle) > 0 || d.Casa || d.Tutto) {
 		a.mu.Unlock()
-		return errors.New("le sue foto sono in galleria: ricollegalo e toglile prima, da Foto in galleria")
+		return errors.New("le sue foto sono in galleria: non si può dimenticare")
 	}
 	delete(a.dischi, seriale)
 	a.ricercaOra = time.Time{}
@@ -506,12 +518,26 @@ func (a *App) staccaDisco(ctx context.Context, seriale string, passo func(string
 	inUso := a.serialeInUso()
 	a.mu.Unlock()
 	tutti := a.sullaStessaUnita(v)
+	via := map[string]bool{}
 	for _, x := range tutti {
-		if x.Seriale == inUso {
-			return a.stacca(ctx, passo)
+		via[x.Seriale] = true
+	}
+	if !via[inUso] {
+		return a.espelliVolumi(ctx, tutti, passo)
+	}
+	if acceso, _ := statoContenitore(ctx, a.prog.Server()); acceso == "running" && a.presente {
+		if s := a.successivo(via); s != "" {
+			// un altro HD può continuare: la galleria non si spegne
+			if err := a.salvaAnteprime(ctx, passo); err != nil {
+				avvisof("anteprime non salvate prima dello stacco: %v", err)
+			}
+			if err := a.cambiaHD(ctx, s, passo); err != nil {
+				return err
+			}
+			return a.espelliVolumi(ctx, tutti, passo)
 		}
 	}
-	return a.espelliVolumi(ctx, tutti, passo)
+	return a.stacca(ctx, passo)
 }
 
 // espelliVolumi fa lasciare i volumi a Docker e alla parte Linux di Windows, poi chiede a Windows di espellere il disco.
@@ -635,11 +661,17 @@ type VistaDisco struct {
 	ElencoDel  *time.Time     `json:"elencoDel,omitempty"`
 	File       int            `json:"file"`
 	InGalleria *StatoRaccolta `json:"inGalleria,omitempty"`
+	Telefono   int            `json:"telefono"` // foto e video arrivati dal telefono che stanno qui
+	Problema   string         `json:"problema,omitempty"`
 }
 
 type VistaDischi struct {
-	Dischi []VistaDisco `json:"dischi"`
-	PC     *Volume      `json:"pc,omitempty"`
+	Dischi   []VistaDisco `json:"dischi"`
+	PC       *Volume      `json:"pc,omitempty"`
+	Soglia   int64        `json:"soglia"`
+	PiuHD    bool         `json:"piuHD"` // questo PC può usare più HD insieme
+	Accesa   bool         `json:"accesa"`
+	Ordinati []string     `json:"ordinati"` // numeri di serie di chi riceve le foto nuove, in ordine
 }
 
 func salutePerPagina(v Volume) string {
@@ -675,9 +707,25 @@ func (a *App) vistaDischi(ctx context.Context) VistaDischi {
 	for _, n := range nomi {
 		indici[n] = a.indiceDi(n)
 	}
+	if acceso {
+		a.rinfrescaImmich()
+	}
+	telefono := map[string]int{}
+	if im, _ := a.immichInMente(); im != nil {
+		for _, x := range im.Asset {
+			if strings.HasPrefix(x.P, "/data/") || strings.HasPrefix(x.P, "/mnt/dischi/") {
+				if n, _, ok := a.doveSta(x.P); ok {
+					telefono[n]++
+				}
+			}
+		}
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	out := VistaDischi{Dischi: []VistaDisco{}}
+	out := VistaDischi{Dischi: []VistaDisco{}, Soglia: a.sogliaLibera(), Accesa: acceso, PiuHD: a.locale != nil && a.locale.Vista == vistaWSL, Ordinati: []string{}}
+	for _, d := range a.inOrdine() {
+		out.Ordinati = append(out.Ordinati, d.Seriale)
+	}
 	collegati := map[string]Volume{}
 	for _, v := range a.volumi {
 		if v.Avvio {
@@ -692,7 +740,7 @@ func (a *App) vistaDischi(ctx context.Context) VistaDischi {
 	}
 	inUso := a.serialeInUso()
 	for _, d := range a.elencoDischi() {
-		x := VistaDisco{Disco: d, InUso: d.Seriale == inUso, Nuovo: !d.Noto && !d.Ignorato}
+		x := VistaDisco{Disco: d, InUso: d.Seriale == inUso, Nuovo: !d.Noto && !d.Ignorato, Telefono: telefono[d.Nome]}
 		if idx := indici[d.Nome]; idx != nil {
 			x.ElencoDel, x.File = &idx.Creato, len(idx.Voci)
 		}
@@ -701,6 +749,9 @@ func (a *App) vistaDischi(ctx context.Context) VistaDischi {
 		}
 		if v, ok := collegati[d.Seriale]; ok {
 			x.Collegato, x.Radice, x.Esterno, x.Salute = true, v.Radice, v.Esterno(), salutePerPagina(v)
+			if g := a.guasti[d.Seriale]; g.vale(v.Arrivo) {
+				x.Problema = g.ragione
+			}
 			if tot, lib, err := spazioDisco(v.Radice); err == nil && tot > 0 && !a.inProva() {
 				x.Totale, x.Libero = tot, lib
 			}

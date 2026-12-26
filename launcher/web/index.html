@@ -101,6 +101,7 @@
         <h3>Cosa mostrare in galleria</h3>
         <p class="secondario piccolo">Le cartelle dell'HD con foto e video. Quelle spuntate si vedono in galleria, con volti e mappa; le altre restano sull'HD ma Immich non le legge. Le cartelle della galleria stessa sono sempre escluse.</p>
         <div class="messaggio nascosto" id="cartelle-indice">Per vedere pesi e numero di file serve l'elenco dei file: lo legge l'anteprima.</div>
+        <p class="messaggio nascosto" id="cartelle-altrove">Adesso le foto nuove vanno su un altro disco. Le cartelle di quello da cui è partita la galleria si cambiano quando torna a ricevere lui; quelle di questo disco si scelgono in <button class="link" data-vai="dischi">Dischi</button>, con Foto in galleria.</p>
         <ul class="albero" id="cartelle-albero"></ul>
         <div class="messaggio avviso nascosto" id="cartelle-avviso"></div>
       </div>
@@ -278,6 +279,18 @@
       <h2>Dischi</h2>
       <p class="secondario">Gli HD e SSD che il launcher conosce, anche quando non sono collegati. Quando ne ricolleghi uno, lo riconosce da solo in pochi secondi, su qualunque porta.</p>
       <div id="dischi-elenco"><p class="scheda">Guardo quali dischi ci sono…</p></div>
+      <div class="scheda nascosto" id="dischi-ordine">
+        <h3>Dove vanno le foto nuove</h3>
+        <p class="secondario piccolo">Le foto del telefono vanno sul primo disco dell'elenco che è collegato e ha spazio. Quando è pieno, o se lo stacchi, si passa al successivo; quando il primo torna, riprende lui. Il cambio ferma la galleria per qualche secondo.</p>
+        <ol class="ordine" id="ordine-lista"></ol>
+        <div class="riga" style="margin-top:12px">
+          <select id="ordine-aggiungi" aria-label="Aggiungi un disco all'elenco"></select>
+          <label class="secondario piccolo">Lascia liberi <input type="number" id="ordine-soglia" min="5" max="500" step="5" style="width:5.5em"> GB</label>
+          <button class="pulsante primario nascosto" id="ordine-salva">Salva l'ordine</button>
+          <button class="link nascosto" id="ordine-annulla">Annulla</button>
+        </div>
+        <p class="messaggio nascosto" id="ordine-nota"></p>
+      </div>
       <details class="scheda nascosto" id="dischi-ignorati"><summary>Dischi ignorati</summary><ul class="istruzioni"></ul></details>
       <p class="secondario piccolo" id="dischi-pc"></p>
     </section>
@@ -397,6 +410,14 @@
           <p>Copiare i file non basta: il launcher riconosce l'HD dal suo numero di serie, che su un HD nuovo è diverso. Apri una sessione Claude nella cartella del progetto e scrivi:</p>
           <p class="frase">Sposta la galleria su un HD nuovo</p>
           <p class="secondario piccolo">Non cancellare nulla dal vecchio HD finché quello nuovo non è stato controllato.</p>
+        </details>
+        <details>
+          <summary>L'HD della galleria è quasi pieno, o voglio staccarlo senza spegnere tutto</summary>
+          <ol class="istruzioni">
+            <li>In <button class="link" data-vai="dischi">Dischi</button> aggiungi un altro disco ai tuoi, poi mettilo nell'elenco <b>Dove vanno le foto nuove</b> e salva.</li>
+            <li>Le foto del telefono vanno sul primo dell'elenco che è collegato e ha spazio. Quando è pieno, o se lo stacchi, si passa da soli al successivo. Quando il primo torna, riprende lui.</li>
+          </ol>
+          <p class="secondario piccolo">Le foto già arrivate restano dove sono, e in galleria si vedono tutte insieme. Ogni disco dell'elenco ha anche una copia di account, album e nomi dei volti. Se cambi data o descrizione a una foto, Immich la sposta sul disco che sta ricevendo.</p>
         </details>
         <details>
           <summary>Non ricordo su quale disco sta un file</summary>

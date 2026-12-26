@@ -483,6 +483,12 @@ func (a *App) dimenticaDisco(seriale string) error {
 		a.mu.Unlock()
 		return errors.New("le sue foto sono in galleria: non si può dimenticare")
 	}
+	for _, l := range a.lavori {
+		if l.Da == seriale || l.A == seriale {
+			a.mu.Unlock()
+			return errors.New("c'è una copia che lo riguarda: prima toglila dall'elenco, nella pagina Copie")
+		}
+	}
 	delete(a.dischi, seriale)
 	a.ricercaOra = time.Time{}
 	a.mu.Unlock()
@@ -521,6 +527,11 @@ func (a *App) staccaDisco(ctx context.Context, seriale string, passo func(string
 	via := map[string]bool{}
 	for _, x := range tutti {
 		via[x.Seriale] = true
+	}
+	for s := range via {
+		if a.fermaLavoro(false, s) {
+			passo("Ho fermato la copia: riprende da dov'era quando ricolleghi il disco")
+		}
 	}
 	if !via[inUso] {
 		return a.espelliVolumi(ctx, tutti, passo)
@@ -663,6 +674,13 @@ type VistaDisco struct {
 	InGalleria *StatoRaccolta `json:"inGalleria,omitempty"`
 	Telefono   int            `json:"telefono"` // foto e video arrivati dal telefono che stanno qui
 	Problema   string         `json:"problema,omitempty"`
+	GemelloDi  string         `json:"gemelloDi,omitempty"` // il nome dell'originale
+	Copie      []CopiaSu      `json:"copie,omitempty"`     // dove ha una copia finita
+}
+
+type CopiaSu struct {
+	Su     string    `json:"su"`
+	Quando time.Time `json:"quando"`
 }
 
 type VistaDischi struct {
@@ -741,6 +759,14 @@ func (a *App) vistaDischi(ctx context.Context) VistaDischi {
 	inUso := a.serialeInUso()
 	for _, d := range a.elencoDischi() {
 		x := VistaDisco{Disco: d, InUso: d.Seriale == inUso, Nuovo: !d.Noto && !d.Ignorato, Telefono: telefono[d.Nome]}
+		for _, l := range a.lavori {
+			if su := a.dischi[l.A]; l.Da == d.Seriale && su != nil && !l.Ultima.IsZero() && (l.Tipo == tipoCopia || l.Tipo == tipoGemello) {
+				x.Copie = append(x.Copie, CopiaSu{Su: su.Titolo, Quando: l.Ultima})
+			}
+		}
+		if o := a.dischi[a.gemelloDi(d.Seriale)]; o != nil {
+			x.GemelloDi = o.Titolo
+		}
 		if idx := indici[d.Nome]; idx != nil {
 			x.ElencoDel, x.File = &idx.Creato, len(idx.Voci)
 		}

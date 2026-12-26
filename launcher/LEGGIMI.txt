@@ -16,9 +16,12 @@ Si apre una pagina nel browser, visibile solo da quel PC. La pagina:
 Come aprire le foto dal PC e dagli altri dispositivi, e cosa fare con
 altri HD: nella pagina, Guida.
 
-Prima di staccare l'HD: nella pagina, Pannello, "Stacca in sicurezza".
-Salva sull'HD l'ultima versione della galleria, così il prossimo PC
-riparte da lì, e poi espelle il disco come "Rimozione sicura".
+Prima di staccare un disco: nella pagina, Dischi, "Stacca".
+Per l'HD della galleria salva l'ultima versione, così il prossimo PC
+riparte da lì, e poi lo espelle come "Rimozione sicura".
+
+Nella stessa pagina: Copie per avere le foto su due dischi, Cerca per
+sapere su quale disco sta un file.
 
 Cosa c'è su questo HD:
   immich\           le foto e i video arrivati dal telefono (originali)

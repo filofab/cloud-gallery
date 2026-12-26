@@ -81,6 +81,8 @@ type App struct {
 	assenteDal time.Time         // da quando l'HD in uso non c'è
 	guasti     map[string]guasto // HD su cui il cambio non è riuscito, per numero di serie
 	immichOra  time.Time         // ultima domanda al database per i conti della pagina
+	lavori     []*Lavoro         // copie e spostamenti
+	copiaOra   *lavoroInCorso    // quello che sta lavorando adesso, uno solo per volta
 }
 
 // DiscoNoto: l'ultimo HD della galleria usato su questo PC, da aspettare all'accensione.
@@ -130,6 +132,7 @@ func nuovaApp(o Opzioni) *App {
 		_ = leggiJSON(a.dirProgetto("stato.json"), a.locale)
 	}
 	a.caricaDischi()
+	a.caricaLavori()
 	logf("launcher %s acceso su %s (%s)", versione, nomePC(), sistemaOperativo())
 	return a
 }
@@ -814,6 +817,7 @@ func (a *App) giro() {
 	}
 	ctx := context.Background()
 	a.seguiReti(ctx)
+	a.seguiLavori() // le copie vanno avanti anche a galleria spenta
 	radice := ""
 	if s := a.seriale(); s != "" {
 		radice = a.trovaVolume(s)

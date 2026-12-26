@@ -44,7 +44,7 @@ let bozza = null; // l'elenco che si sta modificando, finché non si salva
 function disegnaOrdine() {
   const r = vistiDischi;
   const per = new Map(r.dischi.map((d) => [d.seriale_volume, d]));
-  const possibili = r.dischi.filter((d) => !d.nuovo && !d.ignorato && (d.esterno || d.inUso || d.casa) && (d.casa || !d.galleria));
+  const possibili = r.dischi.filter((d) => !d.nuovo && !d.ignorato && !d.gemelloDi && (d.esterno || d.inUso || d.casa) && (d.casa || !d.galleria));
   $('#dischi-ordine').classList.toggle('nascosto', !r.piuHD || possibili.length < 2);
   const ordine = bozza ? bozza.ordine : r.ordinati;
   const ol = $('#ordine-lista');
@@ -123,6 +123,8 @@ function schedaDisco(d) {
   if (d.inUso) frase('Adesso le foto del telefono arrivano qui.' + mie);
   else if (d.casa) frase((d.ordine ? `È il ${d.ordine}º dell\'elenco di chi riceve le foto nuove.` : 'Non riceve più foto nuove.') + (d.telefono ? ` Ci sono ${numero.format(d.telefono)} foto e video del telefono.` : ''));
   else if (d.galleria) frase('Dentro c\'è un\'altra galleria: per aprirla fai doppio clic sul suo Avvia Galleria, dopo aver staccato questa.');
+  if (d.gemelloDi) frase(`È il gemello di ${d.gemelloDi}: una copia uguale, che può prendere il suo posto.`);
+  (d.copie || []).forEach((c) => frase(`Ha una copia su ${c.su}, aggiornata il ${data(c.quando, false)}.`));
   if (d.problema) frase(`Le foto nuove non possono andare qui: ${d.problema}. Riprovo tra un\'ora, o quando lo ricolleghi.`, 'avviso-testo');
   if (d.nuovo) frase('Non l\'ho mai visto prima. Sul disco non cambio nulla finché non scegli tu.');
   if (d.salute === 'buona') frase('Salute: buona, secondo Windows.');
@@ -146,7 +148,8 @@ function schedaDisco(d) {
     aggiungi('Ignora', () => suDisco('ignora', d));
   }
   if (d.collegato && d.esterno) aggiungi('Stacca', () => stacca(d));
-  if (!d.nuovo && d.collegato && !d.tutto && (d.casa || !d.galleria)) aggiungi((d.cartelle || []).length ? 'Foto in galleria' : 'Mostra le sue foto in galleria', () => apriMostra(d));
+  if (!d.nuovo && d.collegato && !d.tutto && (d.casa || !d.galleria) && !d.gemelloDi) aggiungi((d.cartelle || []).length ? 'Foto in galleria' : 'Mostra le sue foto in galleria', () => apriMostra(d));
+  if (!d.nuovo && d.collegato && !d.gemelloDi) aggiungi('Copia o sposta', () => apriCopia(d));
   if (!d.nuovo && d.collegato) aggiungi('Aggiorna l\'elenco', () => avviaOp('/api/dischi/elenco', { seriale: d.seriale_volume }), 'link');
   if (!d.nuovo) aggiungi('Cambia nome', () => rinomina(s, nome, d), 'link');
   if (!d.nuovo && !d.collegato && !d.inUso) aggiungi('Dimentica', () => { if (confirm(`Togliere "${d.titolo}" dall'elenco? Sul disco non cambia nulla, e se lo ricolleghi lo ritrovi come nuovo.`)) suDisco('dimentica', d); }, 'link');

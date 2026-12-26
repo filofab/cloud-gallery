@@ -251,6 +251,15 @@ pre.registro { background: var(--superficie-2); border-radius: 8px; padding: 10p
 .pulsante.mini { padding: 3px 10px; }
 input[type=number] { border: 1px solid var(--bordo); border-radius: 8px; padding: 5px 8px; background: var(--superficie); }
 
+/* copie */
+fieldset.scelta { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+fieldset.scelta legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.spunta { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; cursor: pointer; }
+.spunta input { margin-top: 4px; flex: none; }
+.anni { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 16px; padding-left: 26px; }
+#copia-albero { padding-left: 26px; }
+#copie-ora-file { overflow-wrap: anywhere; min-height: 1.3em; }
+
 /* cerca */
 input[type=search] { width: 100%; padding: 12px 14px; font-size: 1.1rem; border: 1px solid var(--bordo); border-radius: 10px; background: var(--superficie); }
 select { border: 1px solid var(--bordo); border-radius: 8px; padding: 6px 8px; background: var(--superficie); max-width: 100%; }

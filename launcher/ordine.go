@@ -365,6 +365,10 @@ func (a *App) impostaOrdine(ctx context.Context, seriali []string, soglia int64)
 			a.mu.Unlock()
 			return errors.New("elenco dei dischi non valido")
 		}
+		if a.gemelloDi(s) != "" {
+			a.mu.Unlock()
+			return fmt.Errorf("%s è la copia di un altro disco: lascialo com'è", d.Titolo)
+		}
 		visti[s] = true
 	}
 	dentro := visti[inUso]

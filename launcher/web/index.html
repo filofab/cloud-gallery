@@ -29,6 +29,7 @@
     <hr>
     <button data-vista="pannello"><span class="num">⌂</span>Pannello</button>
     <button data-vista="dischi"><span class="num">▤</span>Dischi</button>
+    <button data-vista="copie"><span class="num">⧉</span>Copie</button>
     <button data-vista="cerca"><span class="num"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg></span>Cerca</button>
     <button data-vista="guida"><span class="num">i</span>Guida</button>
     <button data-vista="diagnosi"><span class="num">?</span>Diagnosi</button>
@@ -316,6 +317,46 @@
       </div>
     </section>
 
+    <section class="vista" id="vista-copie">
+      <h2>Copie</h2>
+      <p class="secondario">Una seconda copia delle tue foto su un altro disco, oppure lo spostamento da un disco a un altro. Ogni file viene riletto dal disco di arrivo e confrontato con l'originale. Il launcher non cancella mai nulla da solo.</p>
+      <div class="scheda nascosto" id="copie-ora">
+        <h3 id="copie-ora-titolo"></h3>
+        <div class="barra" id="copie-ora-barra"><i></i></div>
+        <p class="disco-spazio" id="copie-ora-testo" role="status"></p>
+        <p class="secondario piccolo" id="copie-ora-file"></p>
+        <button class="pulsante" id="copie-ferma">Ferma</button>
+        <p class="secondario piccolo" style="margin:12px 0 0">La galleria intanto si usa normalmente. Puoi fermarla, staccare un disco o spegnere il PC: riprende da dov'era.</p>
+      </div>
+      <div id="copie-elenco"></div>
+      <div class="scheda" id="copie-nuova">
+        <h3>Nuova copia o spostamento</h3>
+        <div class="filtri">
+          <label>Da <select id="copia-da" aria-label="Disco di partenza"></select></label>
+          <label>a <select id="copia-a" aria-label="Disco di arrivo"></select></label>
+        </div>
+        <p class="messaggio nascosto" id="copia-senza">Serve un secondo disco esterno collegato. Se Windows chiede di <b>formattarlo</b>, fallo solo se sei sicuro che sia vuoto: formattare cancella tutto.</p>
+        <fieldset class="scelta">
+          <legend>Che cosa vuoi fare</legend>
+          <label class="spunta"><input type="radio" name="copia-modo" value="copia"><span><b>Una seconda copia</b><br><span class="secondario piccolo">In una cartella dell'altro disco, che può contenere anche altro. Le volte dopo copia solo le novità.</span></span></label>
+          <label class="spunta"><input type="radio" name="copia-modo" value="gemello"><span><b>Un gemello</b><br><span class="secondario piccolo">Tutto l'HD, uguale, su un disco vuoto. Se l'originale si rompe, o vuoi passare a uno più grande, può prendere il suo posto.</span></span></label>
+          <label class="spunta"><input type="radio" name="copia-modo" value="sposta"><span><b>Spostare</b><br><span class="secondario piccolo">La galleria userà i file nuovi, con volti, album e preferiti. Gli originali restano finché non confermi di toglierli.</span></span></label>
+        </fieldset>
+        <fieldset class="scelta" id="copia-scelte">
+          <legend>Che cosa prendere</legend>
+          <label class="spunta" id="copia-cosa-galleria"><input type="radio" name="copia-cosa" value="galleria"><span><b>Solo la galleria</b> <span class="secondario piccolo">foto del telefono, account, album, nomi dei volti</span></span></label>
+          <label class="spunta" id="copia-cosa-tutto"><input type="radio" name="copia-cosa" value="tutto"><span><b>Tutto il disco</b></span></label>
+          <label class="spunta" id="copia-cosa-anni"><input type="radio" name="copia-cosa" value="anni"><span><b>Foto del telefono di certi anni</b></span></label>
+          <label class="spunta" id="copia-cosa-cartelle"><input type="radio" name="copia-cosa" value="cartelle"><span><b>Le cartelle che scelgo</b></span></label>
+          <div class="anni nascosto" id="copia-anni"></div>
+          <ul class="albero nascosto" id="copia-albero"></ul>
+        </fieldset>
+        <label class="spunta" id="copia-auto-riga"><input type="checkbox" id="copia-auto"><span>Tienila aggiornata da sola quando i due dischi sono collegati</span></label>
+        <p class="messaggio" id="copia-riepilogo" role="status"></p>
+        <button class="pulsante primario" id="copia-vai" style="margin-top:12px">Comincia</button>
+      </div>
+    </section>
+
     <section class="vista" id="vista-cerca">
       <h2>Cerca</h2>
       <p class="secondario">Dove sta un file, su qualunque disco conosciuto, anche se adesso non è collegato.</p>
@@ -396,20 +437,25 @@
         </details>
         <details>
           <summary>Lo voglio usare per una seconda copia</summary>
-          <p>Le foto che stanno su un HD solo si perdono se quell'HD si rompe. Il launcher non fa ancora la seconda copia da solo, ma puoi farla a mano:</p>
+          <p>Le foto che stanno su un HD solo si perdono se quell'HD si rompe.</p>
           <ol class="istruzioni">
-            <li>Nel <button class="link" data-vai="pannello">Pannello</button> premi <b>Spegni</b>, così non arrivano foto durante la copia.</li>
-            <li>Con Esplora file copia sull'altro HD la cartella <b>immich</b> e le altre cartelle con le tue foto. La prima volta possono servire ore.</li>
-            <li>Le volte dopo copia le stesse cartelle: quando Windows trova dei file che ci sono già, scegli <b>Ignora questi file</b>.</li>
-            <li>Alla fine espelli l'altro HD e nel Pannello premi <b>Accendi</b>.</li>
+            <li>Collega i due dischi e aggiungi quello nuovo ai tuoi, in <button class="link" data-vai="dischi">Dischi</button>.</li>
+            <li>In <button class="link" data-vai="copie">Copie</button> scegli <b>Una seconda copia</b>, che cosa copiare e premi <b>Comincia</b>.</li>
           </ol>
-          <p class="secondario piccolo">Dentro <b>immich</b> ci sono anche le copie di account, album e nomi dei volti. Questa copia non viene ricontrollata, quindi non cancellare le foto dal telefono contando su di lei. Non usare un HD che ha già dato errori.</p>
+          <p class="secondario piccolo">Ogni file viene riletto e confrontato con l'originale. La prima volta possono servire ore: puoi fermarla, o staccare un disco, e riprende da dov'era. Le volte dopo copia solo le novità, anche da sola. Ciò che cancelli sull'originale resta nella copia. Non usare un HD che ha già dato errori.</p>
         </details>
         <details>
           <summary>Lo voglio usare al posto di quello della galleria</summary>
-          <p>Copiare i file non basta: il launcher riconosce l'HD dal suo numero di serie, che su un HD nuovo è diverso. Apri una sessione Claude nella cartella del progetto e scrivi:</p>
-          <p class="frase">Sposta la galleria su un HD nuovo</p>
-          <p class="secondario piccolo">Non cancellare nulla dal vecchio HD finché quello nuovo non è stato controllato.</p>
+          <ol class="istruzioni">
+            <li>Serve un disco vuoto, almeno grande quanto ciò che c'è sull'altro.</li>
+            <li>In <button class="link" data-vai="copie">Copie</button> scegli <b>Un gemello</b> e aspetta che finisca. La galleria intanto si usa.</li>
+            <li>Quando vuoi, premi <b>Usalo al posto dell'originale</b>: copia le ultime novità e la galleria passa sul disco nuovo, con volti, album e preferiti.</li>
+          </ol>
+          <p class="secondario piccolo">Funziona anche se l'originale si è rotto: in quel caso mancano solo le foto arrivate dopo l'ultimo aggiornamento del gemello. Sull'originale il launcher non cancella nulla.</p>
+        </details>
+        <details>
+          <summary>Voglio spostarci solo una parte delle foto</summary>
+          <p>In <button class="link" data-vai="copie">Copie</button> scegli <b>Spostare</b>, poi gli anni delle foto del telefono, oppure delle cartelle. La galleria passa ai file nuovi da sola. Gli originali restano al loro posto finché non premi <b>Libera</b> e confermi.</p>
         </details>
         <details>
           <summary>L'HD della galleria è quasi pieno, o voglio staccarlo senza spegnere tutto</summary>
@@ -424,7 +470,6 @@
           <p>In <button class="link" data-vai="cerca">Cerca</button> scrivi il nome del file, o anche solo una parola della cartella. Puoi scegliere il tipo e il periodo. Trova anche ciò che sta su un disco staccato, e dice quale collegare.</p>
         </details>
         <p class="secondario piccolo">Per non confonderli, dai un nome a ogni disco: in Dischi premi Cambia nome.</p>
-        <p class="secondario piccolo">Il launcher non sa ancora fare da solo la seconda copia, né spostare la galleria su un HD nuovo.</p>
       </div>
       <div class="colonne2">
         <div class="scheda">
@@ -480,6 +525,7 @@
 <script src="/web/grafico.js"></script>
 <script src="/web/dischi.js"></script>
 <script src="/web/cerca.js"></script>
+<script src="/web/copie.js"></script>
 <script src="/web/app.js"></script>
 </body>
 </html>

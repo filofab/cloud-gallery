@@ -42,7 +42,7 @@ func ricercaDiProva(a *App) (*ricerca, []Disco, map[string]*Indice, *DatiImmich)
 		{ID: "id-4", P: "/data/library/admin/2026/12/26/nuova.jpg", T: quando("2026-12-26 09:00"), B: 400},
 		{ID: "id-5", P: "/data/library/admin/2026/12/26/nuova.mov", T: quando("2026-12-26 09:00"), B: 410, V: true, S: "hidden"},
 	}}
-	return componiRicerca(dischi, indici, im, a.doveSta, map[string]string{"francesco-1tb": "immich"}), dischi, indici, im
+	return componiRicerca(dischi, indici, im, a.doveSta, map[string]string{"francesco-1tb": "immich"}, nil), dischi, indici, im
 }
 
 func TestCerca(t *testing.T) {
@@ -92,9 +92,18 @@ func TestCerca(t *testing.T) {
 	if len(r.copie[chiaveCopia("IMG_1.jpg", 100)]) != 2 {
 		t.Error("la stessa foto su due dischi va riconosciuta come copia")
 	}
+	// una copia fatta dal launcher non è un risultato in più: si nomina accanto all'originale
+	_, d2, i2, im2 := ricercaDiProva(appDiProva(t))
+	c := componiRicerca(d2, i2, im2, appDiProva(t).doveSta, map[string]string{"francesco-1tb": "immich"}, map[string][]string{"ssd": {"Vecchie"}})
+	if tr, _ := c.trova(Domanda{Testo: "img_1", Tipo: -1}); len(tr) != 1 || c.voci[tr[0]].copia {
+		t.Errorf("la copia non va contata due volte: %d", len(tr))
+	}
+	if tr, _ := componiRicerca(d2[1:], i2, nil, appDiProva(t).doveSta, nil, map[string][]string{"ssd": {"Vecchie"}}).trova(Domanda{Testo: "img_1", Tipo: -1}); len(tr) != 1 {
+		t.Error("se l'originale non c'è più, la copia si deve trovare")
+	}
 	// senza Immich si cerca lo stesso, con la data del file
 	_, dischi, indici, _ := ricercaDiProva(appDiProva(t))
-	if s := componiRicerca(dischi, indici, nil, appDiProva(t).doveSta, map[string]string{"francesco-1tb": "immich"}); len(s.voci) != 8 {
+	if s := componiRicerca(dischi, indici, nil, appDiProva(t).doveSta, map[string]string{"francesco-1tb": "immich"}, nil); len(s.voci) != 8 {
 		t.Errorf("senza Immich: %d voci", len(s.voci))
 	}
 }

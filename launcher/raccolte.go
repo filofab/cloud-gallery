@@ -64,10 +64,11 @@ func (a *App) cartelleDisco(ctx context.Context, seriale, dentro string) (map[st
 		return nil, errors.New("le cartelle di questo HD si scelgono nella pagina Cartelle, quando è lui a ricevere le foto")
 	}
 	voci := elencaCartelle(idx, dentro, d.Cartelle, inGalleriaOra(nil, im, a.doveSta, d.Nome))
-	if d.Casa && dentro == "" { // le foto del telefono che stanno qui si vedono già
+	if dentro == "" { // le foto del telefono che stanno qui si vedono già, e le copie di altri dischi si vedrebbero doppie
+		copie := a.cartelleCopieSu(d.Seriale)
 		altre := voci[:0]
 		for _, v := range voci {
-			if !strings.EqualFold(v.Nome, "immich") {
+			if !(d.Casa && strings.EqualFold(v.Nome, "immich")) && !contiene(copie, v.Nome) {
 				altre = append(altre, v)
 			}
 		}

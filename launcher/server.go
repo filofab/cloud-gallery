@@ -230,6 +230,35 @@ func (a *App) avviaServer() error {
 			return a.staccaDisco(ctx, s, passo)
 		})
 	})
+	get("/api/copie", func(r *http.Request) (any, error) { return a.vistaCopie(), nil })
+	get("/api/copie/anni", func(r *http.Request) (any, error) { return a.anniTelefono(r.Context(), r.URL.Query().Get("seriale")) })
+	get("/api/copie/cartelle", func(r *http.Request) (any, error) {
+		return a.cartelleDaCopiare(r.URL.Query().Get("seriale"), strings.Trim(r.URL.Query().Get("dentro"), "/"))
+	})
+	post("/api/copie/{azione}", func(r *http.Request) (any, error) {
+		var q struct {
+			Lavoro
+			Quanti int
+		}
+		if err := leggiCorpo(r, &q); err != nil {
+			return nil, err
+		}
+		chiesto := Lavoro{Tipo: q.Tipo, Da: q.Da, A: q.A, Cartelle: q.Cartelle, Anni: q.Anni, Auto: q.Auto}
+		switch r.PathValue("azione") {
+		case "stima":
+			return a.stima(r.Context(), &chiesto)
+		case "avvia":
+			_, err := a.nuovoLavoro(r.Context(), chiesto)
+			return ok(), err
+		case "usa":
+			return ok(), a.esegui("Passo la galleria al gemello", func(ctx context.Context, passo func(string)) error { return a.usaGemello(ctx, q.ID, passo) })
+		case "libera":
+			return ok(), a.esegui("Tolgo gli originali già spostati", func(ctx context.Context, passo func(string)) error {
+				return a.libera(ctx, q.ID, q.Quanti, passo)
+			})
+		}
+		return ok(), a.azioneCopia(r.PathValue("azione"), q.ID)
+	})
 	post("/api/ordine", func(r *http.Request) (any, error) {
 		var q struct {
 			Ordine []string

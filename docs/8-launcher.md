@@ -19,6 +19,7 @@ Il programma è in `launcher/`: un solo file per Windows e uno per Linux, senza 
 | **Telefono** | QR per scaricare l'app (App Store e Google Play), QR per provare la rete, l'indirizzo da scrivere nell'app, cosa mettere se usi più di una Wi-Fi e i passi per iPhone e Android. |
 | **Pannello** | Per le volte successive: accendi o spegni, **Stacca in sicurezza**, copia del database, avvio automatico su quel PC. Avvisa se il PC è su una rete non autorizzata. |
 | **Dischi** | Tutti gli HD e SSD conosciuti, collegati o no: spazio, salute, quando si sono visti l'ultima volta. **Stacca** ne espelle uno solo; se non è quello della galleria, la galleria resta accesa. Un disco che torna viene riconosciuto da solo in pochi secondi. |
+| **Copie** | Seconda copia, gemello e spostamenti da un disco a un altro. Ogni file viene riletto e confrontato. |
 | **Cerca** | Dove sta un file, per nome, cartella, periodo, tipo e disco, anche su un disco staccato. Dice se ce n'è una copia altrove. |
 | **Guida** | Come aprire la dashboard e Immich dal PC e dagli altri dispositivi, cosa fare con altri HD, cosa guardare se qualcosa non si apre. Si legge anche con l'HD staccato. |
 | **Diagnosi** | Riconosce i problemi già incontrati e propone il rimedio. "Scrivi il rapporto" salva un riepilogo senza password in `_cloud-gallery\log`. |
@@ -68,8 +69,9 @@ Le istruzioni per la persona sono nella pagina **Guida**. I dischi si riconoscon
 | foto di un altro HD in galleria | Dischi, "Mostra le sue foto in galleria": restano su quell'HD, in sola lettura |
 | HD della galleria quasi pieno, o da staccare senza spegnere tutto | Dischi, "Dove vanno le foto nuove": si aggiunge un altro HD e si sceglie l'ordine |
 | un vecchio Immich | `pc\unisci-immich.py`: [9-unire-vecchio-immich.md](9-unire-vecchio-immich.md). Mostrare le sue cartelle non porta album, preferiti e volti |
-| seconda copia | per ora solo a mano, a galleria spenta, senza verifica |
-| un HD nuovo al posto di quello della galleria | non ancora: con i soli file copiati il numero di serie resta quello vecchio, e il launcher continua ad aspettare l'HD di prima |
+| seconda copia | Copie, "Una seconda copia": in una cartella dell'altro disco |
+| un HD nuovo al posto di quello della galleria | Copie, "Un gemello", poi "Usalo al posto dell'originale". Copiare i file a mano non basta: il launcher riconosce l'HD dal numero di serie |
+| spostare solo certi anni o certe cartelle | Copie, "Spostare" |
 
 ### Le foto di un altro HD
 
@@ -91,6 +93,21 @@ Le foto del telefono vanno sul primo HD dell'elenco che è collegato e ha più d
 - **Foto cambiate**: quando cambi data o descrizione, Immich sposta la foto sull'HD in uso. Resta intera.
 - **Cestino svuotato con un HD staccato**: i file delle foto cancellate restano su quell'HD, perché Immich non lo può raggiungere.
 - **Formati**: non FAT32, che non accetta file sopra i 4 GB.
+
+### Copie e spostamenti
+
+Il codice è in `launcher/clona.go`, `sposta.go` e `copiafile.go`.
+
+- **Un file conta come copiato solo dopo la rilettura**: si scrive in un file provvisorio, si rilegge dal disco saltando la memoria di Windows, e se è identico prende il suo nome. Le date restano quelle dell'originale.
+- **Originali rovinati**: per le foto del telefono si conosce l'impronta di quando sono arrivate. Se l'originale non corrisponde più, la pagina lo segnala e non lo copia.
+- **Seconda copia**: sta in "Copia di <disco>". I file che l'altro disco ha già, uguali nel contenuto, non si ricopiano. L'elenco di ciò che è copiato sta in `_cloud-gallery\copie\` del disco di arrivo.
+- **Le volte dopo** si copia solo ciò che è nuovo o cambiato. Di una foto cambiata resta anche la versione di prima, con la data nel nome. Ciò che sparisce dall'originale non sparisce dalla copia.
+- **Interruzioni**: si può fermare, staccare un disco o spegnere il PC. Mentre il telefono manda foto all'HD che si sta copiando, la copia aspetta.
+- **"Rileggi tutta la copia"** ricontrolla ogni file e ricopia quelli rovinati. Conviene ogni qualche mese.
+- **Gemello**: tutto l'HD, su un disco vuoto. Le sue impostazioni si chiamano `config.copia.json`, così il launcher non lo scambia per l'originale. Quando prende il suo posto eredita nome e ruolo, quindi nel database non cambia nulla. L'originale resta com'è, da parte.
+- **Spostare**: dopo la copia, il launcher scrive nel database i percorsi nuovi, a gruppi e solo per le foto che nel frattempo non sono cambiate. Volti, album, preferiti e descrizioni restano. Gli originali si cancellano solo con "Libera" e una conferma, e solo se la copia c'è, l'originale è rimasto com'era e la galleria non lo usa più.
+- **Non formatta mai**, e non accetta due partizioni dello stesso disco come seconda copia.
+- **Se si rompe l'HD e la copia è "in una cartella"**, le foto si recuperano da lì, ma rimettere in piedi la galleria va fatto con Claude: il launcher lo fa da solo con un gemello.
 
 ### L'elenco dei file
 
@@ -114,6 +131,7 @@ La copia del database si fa da sola quando il telefono ha finito di mandare foto
 - L'anteprima legge solo nomi, pesi e date dei file, mai il contenuto. Lo fa una volta e salva l'elenco: le volte dopo riparte da lì.
 - Le date di scatto vengono dal database sul PC, non dalle foto.
 - Copie del database e delle anteprime sono un unico file scritto in sequenza. Se non è cambiato nulla, non si scrive niente.
+- Le copie leggono e scrivono un file alla volta, in sequenza, e si fermano mentre il telefono manda foto.
 - Le foto che arrivano dal telefono si scrivono una volta sola: Immich poi le sposta nella cartella del giorno, senza ricopiarle. Per questo serve Docker 26 o più recente.
 - A riposo la sorveglianza chiede a Windows se il disco c'è, senza leggere file. Ogni 10 minuti controlla che Immich veda ancora l'HD (un solo file).
 - Un avvio non riuscito non si ripete ogni minuto: riprova dopo 2, 4, 8 minuti e così via, fino a una volta all'ora.

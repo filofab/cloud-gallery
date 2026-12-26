@@ -225,6 +225,7 @@ type voceCerca struct {
 	scatto bool // data di scatto, non del file
 	tipo   int8
 	id     string
+	copia  bool // sta in una copia fatta dal launcher: si nomina accanto all'originale
 }
 
 type ricerca struct {
@@ -276,7 +277,7 @@ func daSaltare(rel, dest string) bool {
 // componiRicerca mette insieme gli elenchi dei dischi e ciò che sa Immich.
 //   - Dentro la cartella del telefono vale solo ciò che dice Immich: l'elenco può essere più vecchio.
 //   - Le foto della cartella protetta non compaiono mai, nemmeno le loro copie su altri dischi.
-func componiRicerca(dischi []Disco, indici map[string]*Indice, im *DatiImmich, dove func(string) (string, string, bool), dest map[string]string) *ricerca {
+func componiRicerca(dischi []Disco, indici map[string]*Indice, im *DatiImmich, dove func(string) (string, string, bool), dest map[string]string, copie map[string][]string) *ricerca {
 	r := &ricerca{dischi: dischi, copie: map[string][]int32{}}
 	posto := map[string]int{}
 	for i, d := range dischi {
@@ -309,6 +310,9 @@ func componiRicerca(dischi []Disco, indici map[string]*Indice, im *DatiImmich, d
 	}
 	aggiungi := func(i int, rel string, byte, modifica int64, n *noto) {
 		v := voceCerca{disco: i, rel: rel, nome: path.Base(rel), byte: byte, tipo: tipoFile(rel)}
+		for _, c := range copie[dischi[i].Nome] {
+			v.copia = v.copia || c == "" || strings.HasPrefix(rel, c+"/")
+		}
 		v.quando = modifica
 		if n != nil {
 			n.dato = true
@@ -382,7 +386,15 @@ func (a *App) ricercaPronta(ctx context.Context) (*ricerca, error) {
 	if im != nil {
 		chiave = fmt.Sprintf("%+v", im.Impronta)
 	}
-	dest := map[string]string{}
+	dest, copie := map[string]string{}, map[string][]string{}
+	a.mu.Lock()
+	for _, l := range a.lavori {
+		if d := a.dischi[l.A]; d != nil && (l.Tipo == tipoCopia || l.Tipo == tipoGemello) {
+			copie[d.Nome] = append(copie[d.Nome], l.Dove)
+			chiave += "|" + l.ID
+		}
+	}
+	a.mu.Unlock()
 	for _, d := range dischi {
 		idx := a.indiceDi(d.Nome)
 		indici[d.Nome] = idx
@@ -399,7 +411,7 @@ func (a *App) ricercaPronta(ctx context.Context) (*ricerca, error) {
 	if prima != nil && prima.chiave == chiave {
 		return prima, nil
 	}
-	r := componiRicerca(dischi, indici, im, a.doveSta, dest)
+	r := componiRicerca(dischi, indici, im, a.doveSta, dest, copie)
 	r.chiave = chiave
 	a.mu.Lock()
 	a.ricerca = r
@@ -447,6 +459,9 @@ func (r *ricerca) trova(d Domanda) (trovati []int32, totale int) {
 	var p []punto
 	for i := range r.voci {
 		v := &r.voci[i]
+		if v.copia && r.haOriginale(int32(i)) {
+			continue
+		}
 		if d.Tipo >= 0 && int(v.tipo) != d.Tipo {
 			continue
 		}
@@ -486,6 +501,17 @@ func (r *ricerca) trova(d Domanda) (trovati []int32, totale int) {
 		trovati = append(trovati, p[i].i)
 	}
 	return trovati, len(p)
+}
+
+// haOriginale: lo stesso file c'è anche fuori dalle copie. Se l'originale non c'è più, la copia si mostra.
+func (r *ricerca) haOriginale(i int32) bool {
+	v := r.voci[i]
+	for _, k := range r.copie[chiaveCopia(path.Base(v.rel), v.byte)] {
+		if !r.voci[k].copia {
+			return true
+		}
+	}
+	return false
 }
 
 func cartellaDi(rel string) string {

@@ -7,7 +7,7 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 Aggiornato il 26/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, 322 GB liberi. Ricontrollato il 25/12: sano per Windows, nessun errore di lettura registrato. I contatori interni del disco (SMART) non sono ancora stati letti, perché serve il permesso di Windows.
-- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La sua dashboard (`http://127.0.0.1:2290`, solo dal PC) ha una pagina **Guida** con tutte le spiegazioni d'uso e, dal 26/12, una pagina **Dischi** con tutti gli HD e SSD conosciuti e lo stacco uno per uno. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
+- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La sua dashboard (`http://127.0.0.1:2290`, solo dal PC) ha una pagina **Guida** con tutte le spiegazioni d'uso e, dal 26/12, le pagine **Dischi**, con tutti gli HD e SSD conosciuti e lo stacco uno per uno, e **Cerca**, che trova un file per nome, periodo e tipo anche su un disco staccato. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
 - **Backup del telefono**: 1.740 file al 25/12, compresi i video delle Live Photo, tutti sull'HD in `D:\immich`, dove dal 25/12 ci sono anche i 5.327 file del vecchio Immich. La "Rete esterna" dell'app è impostata: a casa il telefono passa dall'indirizzo della Wi-Fi.
 - **Reti autorizzate sul PC: due**, la prima Wi-Fi di casa e una seconda, a cui il PC è collegato dal 24/12. Il telefono è arrivato alla galleria anche dalla seconda.
 - **Secondo disco sul PC, `E:`** (SSD USB, 489 GB, 104 liberi): il vecchio Immich (`E:\immich-upload`) e `7_FOTO` sono **uniti alla galleria su `D:`**. Il vecchio Immich è stato riletto tutto dall'HD ed è uguale agli originali; di `7_FOTO` sono uguali nome, peso e data, e il contenuto di un campione. Su `E:` restano tutti gli originali, come seconda copia. Anteprime e video convertiti del vecchio Immich sono stati tolti il 25/12, su richiesta della persona.
@@ -25,7 +25,7 @@ Aggiornato il 26/12/2026.
 | 2 | leggere i contatori interni dell'HD (settori rovinati, ore di uso, temperatura), con il permesso di Windows | persona, Claude | PC |
 | 3 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
 | 4 | provare dalla pagina Dischi lo stacco vero dell'SSD e poi dell'HD della galleria, togliendo e rimettendo i cavi. Per `D:` la galleria resta spenta finché non lo si ricollega | persona | PC |
-| 5 | **launcher con più HD** (piano approvato dalla persona il 25/12): fatta la parte 1, Dischi. Restano la ricerca dei file e le foto degli altri HD, l'ordine in cui riempirli, clona e sposta | Claude | PC |
+| 5 | **launcher con più HD** (piano approvato dalla persona il 25/12): fatte Dischi, Cerca e le foto degli altri HD in galleria. Restano l'ordine in cui riempirli, clona e sposta | Claude | PC |
 | 6 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
 | 7 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
 | 8 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
@@ -95,8 +95,11 @@ Aggiornato il 26/12/2026.
 
 ### 26/12/2026
 
-- **Launcher, parte 1: pagina Dischi**, provata con il launcher vero su una galleria finta con due HD finti (45 prove su 45, compreso il cavo strappato a galleria accesa) e poi messa in funzione. Aggancia da sé gli HD a Docker: uno collegato dopo si vede subito, senza riavvii. Prima di espellerne uno lo fa lasciare alla parte Linux di Windows, senza mai forzare.
+- **Launcher, parte 1: pagina Dischi**, provata con il launcher vero su una galleria finta con due HD finti (41 controlli riusciti, compreso il cavo strappato a galleria accesa; altri 2 erano sbagliati nella prova stessa e sono stati rifatti) e poi messa in funzione. Aggancia da sé gli HD a Docker: uno collegato dopo si vede subito, senza riavvii. Prima di espellerne uno lo fa lasciare alla parte Linux di Windows, senza mai forzare.
 - **Passaggio della galleria vera**: ferma per circa 5 secondi, conti identici prima e dopo (13.120 foto, 3.479 video, 492 persone). Riletti dal collegamento nuovo 60 originali del telefono, impronte giuste, e controllato il peso di 200 vecchie foto.
+- **Launcher, parte 2: Cerca e foto degli altri HD**, provata su una galleria finta (45 controlli riusciti) e messa in funzione senza fermare quella vera. Cerca in 58.475 file tra i due dischi. Verificato sui dati veri che le 62 foto protette non si trovino, nemmeno le loro copie sull'SSD.
+- **Difetto trovato dalle prove e corretto**: subito dopo uno stacco la sorveglianza riagganciava il disco appena tolto. Provati anche lo stacco mentre Immich sta leggendo, che non perde nulla, e una rilettura delle cartelle a disco assente.
+- **SSD aggiunto ai dischi conosciuti** da Claude, per poterci cercare dentro. Le sue foto non sono state messe in galleria: lo sceglie la persona, dalla pagina Dischi.
 - **Non ancora provato**: lo stacco vero di un disco dal pulsante della pagina.
 
 ### 25/12/2026

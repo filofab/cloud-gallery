@@ -140,7 +140,7 @@ func TestSegnaDischi(t *testing.T) {
 	if d == nil || d.Noto || d.Titolo != "SSD da 512 GB" || d.Nome != "ssd-512gb" {
 		t.Fatalf("disco nuovo: %+v", d)
 	}
-	v := a.vistaDischi()
+	v := a.vistaDischi(context.Background())
 	if v.PC == nil || v.PC.Radice != `C:\` || len(v.Dischi) != 2 || !v.Dischi[0].InUso || !v.Dischi[1].Nuovo || !v.Dischi[1].Collegato || v.Dischi[1].Salute != "buona" {
 		t.Errorf("pagina con un disco nuovo: %+v", v)
 	}
@@ -199,6 +199,22 @@ func TestStessaUnita(t *testing.T) {
 	a.volumi = []Volume{uno, due, altro}
 	if v := a.sullaStessaUnita(uno); len(v) != 2 || v[1].Seriale != "2" {
 		t.Errorf("due partizioni dello stesso disco: %+v", v)
+	}
+}
+
+func TestSegnaTolti(t *testing.T) {
+	a := appDiProva(t)
+	ora := time.Now()
+	ssd := Volume{Radice: `E:\`, Seriale: "BBBB2222", DettagliDisco: DettagliDisco{Letti: true}}
+	nuovo := Volume{Radice: `F:\`, Seriale: "CCCC3333", DettagliDisco: DettagliDisco{Letti: true}}
+	a.segnaDischi([]Volume{ssd, nuovo}, ora)
+	_ = a.aggiungiDisco("BBBB2222")
+	a.segnaTolti([]Volume{ssd, nuovo})
+	if len(a.volumi) != 0 || a.dischi["BBBB2222"] == nil || a.dischi["CCCC3333"] != nil {
+		t.Errorf("espulsi: %+v %+v", a.volumi, a.dischi)
+	}
+	if frasi := a.segnaDischi(nil, ora); len(frasi) != 0 {
+		t.Errorf("non va detto due volte: %v", frasi)
 	}
 }
 

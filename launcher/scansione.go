@@ -10,7 +10,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -128,12 +127,12 @@ type StatoScansione struct {
 	Corrente string `json:"corrente"`
 }
 
-// DateImmich: data di scatto e peso dei file che Immich conosce, letti dal database del PC.
+// DateImmich: data di scatto e peso dei file dell'HD in uso che Immich conosce.
 type DateImmich struct {
-	Impronta  Impronta         `json:"impronta"`
-	Date      map[string]int32 `json:"date"`  // percorso relativo all'HD → giorno
-	Extra     []VoceIndice     `json:"extra"` // file del telefono arrivati dopo l'indice: p, b, m = giorno
-	TipiExtra map[string]int8  `json:"tipi_extra"`
+	Impronta  Impronta
+	Date      map[string]int32 // percorso relativo all'HD → giorno
+	Extra     []VoceIndice     // file del telefono arrivati dopo l'indice: p, b, m = giorno
+	TipiExtra map[string]int8
 }
 
 type DatiAnteprima struct {
@@ -143,12 +142,34 @@ type DatiAnteprima struct {
 	chiave string
 }
 
-// scansiona legge l'elenco dei file dell'HD, una cartella alla volta, e scrive l'indice sull'HD.
+// scansiona legge l'elenco dei file dell'HD della galleria e lo salva sull'HD, con una copia sul PC per cercarci dentro
+// anche quando l'HD è staccato.
 func (a *App) scansiona(ctx context.Context, passo func(string)) error {
 	if !a.presente {
 		return errNessunDisco
 	}
-	radice := a.p.Radice
+	idx, err := a.leggiElenco(ctx, a.p.Radice, passo)
+	if err != nil {
+		return err
+	}
+	if err := scriviGzipJSON(a.p.CG("stato", "indice.json.gz"), idx); err != nil {
+		return fmt.Errorf("indice non salvato sull'HD: %v", err)
+	}
+	a.mu.Lock()
+	a.dati = &DatiAnteprima{indice: idx}
+	nome := ""
+	if a.cfg != nil {
+		nome = a.cfg.NomeDisco
+	}
+	a.mu.Unlock()
+	if nome != "" {
+		a.salvaIndice(nome, idx)
+	}
+	return nil
+}
+
+// leggiElenco legge nomi, pesi e date dei file di un disco, una cartella alla volta, senza aprirli. Non scrive nulla.
+func (a *App) leggiElenco(ctx context.Context, radice string, passo func(string)) (*Indice, error) {
 	inizio := time.Now()
 	idx := &Indice{Versione: 1, Creato: inizio, PC: nomePC()}
 	st := &StatoScansione{}
@@ -212,18 +233,15 @@ func (a *App) scansiona(ctx context.Context, passo func(string)) error {
 		return nil
 	})
 	if err != nil {
-		return err
+		return nil, err
+	}
+	if len(idx.Voci) == 0 && !cartellaEsiste(radice) {
+		return nil, errors.New("il disco è sparito mentre lo leggevo")
 	}
 	idx.Durata = time.Since(inizio).Seconds()
 	passo(fmt.Sprintf("Trovati %d file (%s) in %d cartelle, in %.0f secondi", len(idx.Voci), dimensione(st.Byte), st.Cartelle, idx.Durata))
-	if err := scriviGzipJSON(a.p.CG("stato", "indice.json.gz"), idx); err != nil {
-		return fmt.Errorf("indice non salvato sull'HD: %v", err)
-	}
-	a.mu.Lock()
-	a.dati = &DatiAnteprima{indice: idx}
-	a.mu.Unlock()
-	logf("indice dell'HD: %d file, %s, %d errori di lettura, %.0f s", len(idx.Voci), dimensione(st.Byte), idx.Errori, idx.Durata)
-	return nil
+	logf("elenco dei file di %s: %d file, %s, %d errori di lettura, %.0f s", radice, len(idx.Voci), dimensione(st.Byte), idx.Errori, idx.Durata)
+	return idx, nil
 }
 
 func scriviGzipJSON(percorso string, v any) error {
@@ -264,60 +282,29 @@ func leggiGzipJSON(percorso string, v any) error {
 
 // ---------- date da Immich ----------
 
-// leggiDateImmich chiede al database del PC data e peso dei file che Immich conosce. Non tocca l'HD.
+// leggiDateImmich: date e pesi dei file dell'HD in uso, da ciò che Immich sa. Non tocca l'HD.
 func (a *App) leggiDateImmich(ctx context.Context) (*DateImmich, error) {
-	if s, _ := statoContenitore(ctx, a.prog.Database()); s != "running" {
-		return nil, errors.New("database spento")
-	}
-	imp, err := a.leggiImpronta(ctx)
-	if err != nil {
+	im, err := a.leggiImmich(ctx)
+	if im == nil {
 		return nil, err
 	}
-	cache := a.dirProgetto("date.json.gz")
-	var vecchie DateImmich
-	if leggiGzipJSON(cache, &vecchie) == nil && vecchie.Impronta == imp {
-		return &vecchie, nil
-	}
-	righe, err := a.psql(ctx, `select a."originalPath", a.type, to_char(a."localDateTime" at time zone 'UTC', 'YYYY-MM-DD'), coalesce(e."fileSizeInByte", 0)
- from asset a left join asset_exif e on e."assetId" = a.id where a."deletedAt" is null`)
-	if err != nil {
-		return nil, err
-	}
-	d := &DateImmich{Impronta: imp, Date: map[string]int32{}, TipiExtra: map[string]int8{}}
-	dest := a.destRelativa()
-	archivio := "/mnt/archivi/" + a.cfg.NomeDisco + "/"
-	for _, r := range righe {
-		if len(r) < 4 {
+	d := &DateImmich{Impronta: im.Impronta, Date: map[string]int32{}, TipiExtra: map[string]int8{}}
+	for _, x := range im.Asset {
+		disco, rel, ok := a.doveSta(x.P)
+		if !ok || disco != a.cfg.NomeDisco {
 			continue
 		}
-		var rel string
-		switch {
-		case strings.HasPrefix(r[0], archivio):
-			rel = strings.TrimPrefix(r[0], archivio)
-		case strings.HasPrefix(r[0], "/data/library/") || strings.HasPrefix(r[0], "/data/upload/"):
-			if dest == "" {
-				continue
-			}
-			rel = dest + "/" + strings.TrimPrefix(r[0], "/data/")
-		default:
-			continue
-		}
-		giorno, ok := leggiGiorno(r[2])
-		if !ok {
-			continue
-		}
+		giorno := int32(x.T / 86400)
 		d.Date[rel] = giorno
-		if !strings.HasPrefix(r[0], archivio) {
-			b, _ := strconv.ParseInt(r[3], 10, 64)
+		if !strings.HasPrefix(x.P, "/mnt/archivi/") {
 			t := int8(TipoFoto)
-			if r[1] == "VIDEO" {
+			if x.V {
 				t = TipoVideo
 			}
-			d.Extra = append(d.Extra, VoceIndice{P: rel, B: b, M: int64(giorno)})
+			d.Extra = append(d.Extra, VoceIndice{P: rel, B: x.B, M: int64(giorno)})
 			d.TipiExtra[rel] = t
 		}
 	}
-	_ = scriviGzipJSON(cache, d)
 	return d, nil
 }
 
@@ -356,11 +343,6 @@ func (a *App) caricaDati(ctx context.Context) (*DatiAnteprima, error) {
 	}
 	if d, err := a.leggiDateImmich(ctx); err == nil {
 		dati.date = d
-	} else if dati.date == nil {
-		var d DateImmich
-		if leggiGzipJSON(a.dirProgetto("date.json.gz"), &d) == nil {
-			dati.date = &d
-		}
 	}
 	dest := a.destRelativa()
 	var escluse []string

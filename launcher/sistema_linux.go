@@ -159,6 +159,8 @@ func spazioDisco(dir string) (totale, libero int64, err error) {
 
 func apriBrowser(url string) error { return exec.Command("xdg-open", url).Start() }
 
+func apriCartella(p string) error { return exec.Command("xdg-open", filepath.Dir(p)).Start() }
+
 func idMacchina() string {
 	if b, err := os.ReadFile("/etc/machine-id"); err == nil {
 		return impronta("cloud-gallery:" + strings.TrimSpace(string(b)))[:12]

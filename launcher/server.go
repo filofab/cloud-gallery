@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -219,9 +220,33 @@ func (a *App) avviaServer() error {
 	})
 	post("/api/ferma", func(r *http.Request) (any, error) { return ok(), a.esegui("Spengo la galleria", a.ferma) })
 	post("/api/stacca", func(r *http.Request) (any, error) { return ok(), a.esegui("Stacco l'HD in sicurezza", a.stacca) })
-	get("/api/dischi", func(r *http.Request) (any, error) { return a.vistaDischi(), nil })
+	get("/api/dischi", func(r *http.Request) (any, error) { return a.vistaDischi(r.Context()), nil })
+	get("/api/dischi/cartelle", func(r *http.Request) (any, error) {
+		return a.cartelleDisco(r.Context(), r.URL.Query().Get("seriale"), strings.Trim(r.URL.Query().Get("dentro"), "/"))
+	})
+	get("/api/cerca", func(r *http.Request) (any, error) {
+		q := r.URL.Query()
+		d := Domanda{Testo: q.Get("q"), Tipo: -1, Disco: q.Get("disco")}
+		if t, err := strconv.Atoi(q.Get("tipo")); err == nil && t >= TipoFoto && t <= TipoAltro {
+			d.Tipo = t
+		}
+		d.Da, _ = leggiGiorno(q.Get("da"))
+		d.A, _ = leggiGiorno(q.Get("a"))
+		d.Salta, _ = strconv.Atoi(q.Get("salta"))
+		return a.cerca(r.Context(), d)
+	})
+	post("/api/cerca/mostra", func(r *http.Request) (any, error) {
+		var q struct{ Seriale, Rel string }
+		if err := leggiCorpo(r, &q); err != nil {
+			return nil, err
+		}
+		return ok(), a.mostraFile(q.Seriale, q.Rel)
+	})
 	post("/api/dischi/{azione}", func(r *http.Request) (any, error) {
-		var q struct{ Seriale, Titolo string }
+		var q struct {
+			Seriale, Titolo string
+			Cartelle        []string
+		}
 		if err := leggiCorpo(r, &q); err != nil {
 			return nil, err
 		}
@@ -231,8 +256,18 @@ func (a *App) avviaServer() error {
 			return ok(), a.esegui("Stacco "+titolo, func(ctx context.Context, passo func(string)) error {
 				return a.staccaDisco(ctx, q.Seriale, passo)
 			})
+		case "elenco":
+			return ok(), a.esegui("Leggo l'elenco dei file di "+a.titoloDi(q.Seriale), func(ctx context.Context, passo func(string)) error {
+				return a.aggiornaElenco(ctx, q.Seriale, passo)
+			})
+		case "mostra":
+			return ok(), a.esegui("Foto di "+a.titoloDi(q.Seriale)+" in galleria", func(ctx context.Context, passo func(string)) error {
+				return a.mostraCartelle(ctx, q.Seriale, q.Cartelle, passo)
+			})
 		case "aggiungi":
-			return ok(), a.aggiungiDisco(q.Seriale)
+			err := a.aggiungiDisco(q.Seriale)
+			a.svegliati() // si legge subito l'elenco dei suoi file
+			return ok(), err
 		case "ignora":
 			return ok(), a.ignoraDisco(q.Seriale)
 		case "dimentica":
@@ -380,6 +415,7 @@ type StatoPagina struct {
 	Radice          string      `json:"radice"`
 	Preparato       bool        `json:"preparato"`
 	NomeDisco       string      `json:"nomeDisco"`
+	TitoloDisco     string      `json:"titoloDisco"`
 	Destinazione    string      `json:"destinazione"`
 	Fase            string      `json:"fase"`
 	Passi           []string    `json:"passi"`
@@ -412,6 +448,9 @@ func (a *App) statoPagina() StatoPagina {
 	if a.cfg != nil {
 		s.Preparato, s.NomeDisco, s.Porta = true, a.cfg.NomeDisco, a.cfg.Porta
 		s.Destinazione = a.p.Destinazione(a.cfg)
+	}
+	if d := a.dischi[a.serialeInUso()]; d != nil {
+		s.TitoloDisco = d.Titolo
 	}
 	if a.macchina != nil {
 		s.Passi = append([]string(nil), a.macchina.Passi...)

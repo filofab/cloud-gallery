@@ -236,6 +236,13 @@ func apriBrowser(url string) error {
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 }
 
+// apriCartella apre Esplora file sulla cartella del file, con il file già scelto.
+func apriCartella(p string) error {
+	c := exec.Command("explorer.exe")
+	c.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + strings.ReplaceAll(p, `"`, "") + `"`}
+	return c.Start()
+}
+
 // idMacchina: un'impronta del codice di Windows, senza scriverlo per intero.
 func idMacchina() string {
 	k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SOFTWARE\Microsoft\Cryptography`, registry.QUERY_VALUE|registry.WOW64_64KEY)

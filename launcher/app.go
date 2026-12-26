@@ -69,6 +69,15 @@ type App struct {
 	dischiOrma string            // cambia quando si collega o si toglie un disco
 	agganciati map[string]string // HD agganciati a Docker: nome, e nome interno di quando è stato fatto
 	sveglia    chan struct{}     // fa fare subito un giro alla sorveglianza
+
+	indici     map[string]*Indice // elenco dei file di ogni disco, per nome
+	immichDati *DatiImmich        // che cosa c'è in galleria, dall'ultima domanda al database
+	ricerca    *ricerca
+	ricercaOra time.Time                // ultima volta che si è guardato se è cambiato qualcosa
+	statiVisti map[string]StatoRaccolta // foto degli altri HD in galleria
+	statiOra   time.Time
+	completati map[string]string // raccolte già ricontrollate da quando l'HD è collegato
+	voltiDopo  bool              // finite le anteprime, cercare i volti delle foto rilette
 }
 
 // DiscoNoto: l'ultimo HD della galleria usato su questo PC, da aspettare all'accensione.
@@ -354,6 +363,13 @@ func (a *App) accendiDentro(ctx context.Context, passo func(string)) error {
 		return err
 	}
 	rifatto := a.agganciaGalleria(ctx)
+	a.mu.Lock()
+	for n := range a.agganciati { // Docker può essere ripartito da zero: gli altri HD si riagganciano dopo l'accensione
+		if n != a.cfg.NomeDisco {
+			delete(a.agganciati, n)
+		}
+	}
+	a.mu.Unlock()
 	if err := a.scriviCompose(); err != nil {
 		return err
 	}
@@ -439,6 +455,7 @@ func (a *App) accendiDentro(ctx context.Context, passo func(string)) error {
 			return spiegaErroreDocker(err)
 		}
 	}
+	a.seguiMostrati(ctx)
 	passo("Aspetto che Immich risponda")
 	limite := time.Now().Add(5 * time.Minute)
 	for !a.pingImmich(ctx) {
@@ -881,10 +898,37 @@ func (a *App) giro() {
 		a.nonVedeHD = 0
 	}
 	reg.cambio("Immich acceso, disco collegato")
+	a.seguiMostrati(ctx)
+	a.guardiaRaccolte(ctx)
+	a.completaRaccolte(ctx)
+	a.voltiMancanti(ctx)
+	if a.leggiElenchiVecchi() {
+		return
+	}
 	if time.Since(a.ultimoGiroCopie) >= 5*time.Minute {
 		a.ultimoGiroCopie = time.Now()
 		a.forseCopia(ctx)
 	}
+}
+
+// leggiElenchiVecchi: per cercare anche negli HD staccati, l'elenco dei file di un disco si rilegge quando torna.
+func (a *App) leggiElenchiVecchi() bool {
+	a.mu.Lock()
+	var pronti []Disco
+	for _, v := range a.volumi {
+		if d := a.dischi[v.Seriale]; d != nil && d.Noto {
+			pronti = append(pronti, *d)
+		}
+	}
+	a.mu.Unlock()
+	for _, d := range pronti {
+		if a.elencoVecchio(d) {
+			return a.esegui("Leggo l'elenco dei file di "+d.Titolo, func(ctx context.Context, passo func(string)) error {
+				return a.aggiornaElenco(ctx, d.Seriale, passo)
+			}) == nil
+		}
+	}
+	return false
 }
 
 // forseCopia salva il database sull'HD quando il telefono ha finito di mandare foto da 15 minuti

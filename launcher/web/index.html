@@ -29,6 +29,7 @@
     <hr>
     <button data-vista="pannello"><span class="num">⌂</span>Pannello</button>
     <button data-vista="dischi"><span class="num">▤</span>Dischi</button>
+    <button data-vista="cerca"><span class="num"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg></span>Cerca</button>
     <button data-vista="guida"><span class="num">i</span>Guida</button>
     <button data-vista="diagnosi"><span class="num">?</span>Diagnosi</button>
   </nav>
@@ -281,6 +282,52 @@
       <p class="secondario piccolo" id="dischi-pc"></p>
     </section>
 
+    <section class="vista" id="vista-mostra">
+      <p><button class="link" data-vai="dischi">‹ Dischi</button></p>
+      <h2 id="mostra-titolo"></h2>
+      <p class="secondario">Le foto si vedono in galleria con volti e mappa, ma restano sul loro disco: qui si leggono e basta. Quando il disco non è collegato restano le anteprime; l'originale e i video si aprono di nuovo appena torna.</p>
+      <div class="scheda nascosto" id="mostra-senza">
+        <p>Prima serve l'elenco dei file di questo disco: solo nomi, pesi e date, senza aprirli.</p>
+        <button class="pulsante primario" id="mostra-leggi">Leggi l'elenco dei file</button>
+      </div>
+      <div id="mostra-con">
+        <div class="scheda">
+          <h3>Quali cartelle vuoi vedere</h3>
+          <ul class="albero" id="mostra-albero"></ul>
+        </div>
+        <div class="messaggio" id="mostra-riepilogo"></div>
+        <div class="riga" style="margin-top:14px">
+          <button class="pulsante primario" id="mostra-salva">Salva</button>
+          <button class="pulsante" data-vai="dischi">Annulla</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="vista" id="vista-cerca">
+      <h2>Cerca</h2>
+      <p class="secondario">Dove sta un file, su qualunque disco conosciuto, anche se adesso non è collegato.</p>
+      <form class="scheda" id="cerca-modulo" role="search">
+        <input type="search" id="cerca-testo" placeholder="Nome del file o della cartella" aria-label="Nome del file o della cartella" autocomplete="off">
+        <div class="filtri" style="margin:12px 0 0">
+          <div class="gruppo" id="cerca-tipo" role="group" aria-label="Tipo">
+            <button type="button" data-tipo="" aria-pressed="true">Tutti</button>
+            <button type="button" data-tipo="0">Foto</button>
+            <button type="button" data-tipo="1">Video</button>
+            <button type="button" data-tipo="2">Altri file</button>
+          </div>
+          <label class="secondario piccolo">dal <input type="date" id="cerca-da"></label>
+          <label class="secondario piccolo">al <input type="date" id="cerca-a"></label>
+          <select id="cerca-disco" aria-label="Disco"><option value="">Tutti i dischi</option></select>
+          <button type="button" class="link" id="cerca-azzera">Azzera</button>
+        </div>
+      </form>
+      <p id="cerca-quanti" role="status"></p>
+      <ul class="risultati" id="cerca-risultati"></ul>
+      <button class="pulsante nascosto" id="cerca-altri">Mostra altri</button>
+      <p class="secondario piccolo" id="cerca-elenchi" style="margin-top:16px"></p>
+      <p class="secondario piccolo">Le foto della cartella protetta di Immich non compaiono qui.</p>
+    </section>
+
     <section class="vista guida" id="vista-guida">
       <h2>Guida</h2>
       <p class="secondario">Come aprire la dashboard e le foto, e cosa fare con altri HD.</p>
@@ -319,16 +366,15 @@
       </div>
       <div class="scheda">
         <h3>Altri HD</h3>
-        <p>La galleria sta su <b>un HD solo</b>, quello con <b>Avvia Galleria</b>. Se ne hai un altro, scegli il tuo caso:</p>
+        <p>Puoi usarne quanti vuoi. Li trovi in <button class="link" data-vai="dischi">Dischi</button>, anche quando non sono collegati, e quando tornano vengono riconosciuti da soli. Su un disco nuovo non cambia nulla finché non lo decidi tu. Scegli il tuo caso:</p>
         <details>
           <summary>Ha delle foto che voglio vedere in galleria</summary>
           <ol class="istruzioni">
             <li>Collegalo al PC. Se Windows chiede di <b>formattare il disco</b>, premi <b>Annulla</b>: formattare cancella tutto.</li>
-            <li>Guarda in <button class="link" data-vai="anteprima">Anteprima</button> se sull'HD della galleria c'è abbastanza spazio libero.</li>
-            <li>Con Esplora file copia le foto sull'HD della galleria, in una cartella nuova. Non metterle dentro <b>immich</b> o <b>_cloud-gallery</b>.</li>
-            <li>Vai in <button class="link" data-vai="cartelle">Cartelle</button> e premi <b>Fai leggere le cartelle a Immich</b>. Le foto compaiono un po' alla volta.</li>
+            <li>In <button class="link" data-vai="dischi">Dischi</button> premi <b>Aggiungi ai miei dischi</b>, poi <b>Mostra le sue foto in galleria</b>.</li>
+            <li>Scegli le cartelle e premi <b>Salva</b>. Le foto compaiono un po' alla volta, con volti e mappa.</li>
           </ol>
-          <p class="secondario piccolo">Le foto che in galleria ci sono già, per esempio perché arrivate dal telefono, si vedranno due volte. Lascia gli originali anche sull'altro HD: sono la tua seconda copia.</p>
+          <p class="secondario piccolo">Le foto restano sul loro disco, non vengono copiate. Se lo stacchi, in galleria restano le anteprime; l'originale e i video si aprono di nuovo quando lo ricolleghi.</p>
         </details>
         <details>
           <summary>C'è sopra un vecchio Immich</summary>
@@ -352,8 +398,12 @@
           <p class="frase">Sposta la galleria su un HD nuovo</p>
           <p class="secondario piccolo">Non cancellare nulla dal vecchio HD finché quello nuovo non è stato controllato.</p>
         </details>
-        <p class="secondario piccolo">Per non confonderli, dai un nome a ogni HD: in Esplora file premi il tasto destro sull'HD e scegli Rinomina.</p>
-        <p class="secondario piccolo">Il launcher non sa ancora mostrare insieme le foto di due HD collegati, fare da solo la seconda copia, né spostare la galleria su un HD nuovo.</p>
+        <details>
+          <summary>Non ricordo su quale disco sta un file</summary>
+          <p>In <button class="link" data-vai="cerca">Cerca</button> scrivi il nome del file, o anche solo una parola della cartella. Puoi scegliere il tipo e il periodo. Trova anche ciò che sta su un disco staccato, e dice quale collegare.</p>
+        </details>
+        <p class="secondario piccolo">Per non confonderli, dai un nome a ogni disco: in Dischi premi Cambia nome.</p>
+        <p class="secondario piccolo">Il launcher non sa ancora fare da solo la seconda copia, né spostare la galleria su un HD nuovo.</p>
       </div>
       <div class="colonne2">
         <div class="scheda">
@@ -408,6 +458,7 @@
 
 <script src="/web/grafico.js"></script>
 <script src="/web/dischi.js"></script>
+<script src="/web/cerca.js"></script>
 <script src="/web/app.js"></script>
 </body>
 </html>

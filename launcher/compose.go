@@ -198,6 +198,11 @@ func (a *App) fileCompose() (map[string][]byte, error) {
 	for _, k := range chiavi {
 		righe = append(righe, k+"="+a.cfg.Impostazioni[k])
 	}
+	if a.altriInGalleria() {
+		// Con un HD staccato Immich darebbe per mancanti tutte le sue foto, con un pulsante per cancellarle dalla
+		// galleria. Il controllo delle impronte, che rilegge davvero i file, resta acceso.
+		righe = append(righe, "IMMICH_CONFIG_INTEGRITY_CHECKS_MISSING_FILES_ENABLED=false", "IMMICH_CONFIG_INTEGRITY_CHECKS_UNTRACKED_FILES_ENABLED=false")
+	}
 	if a.voltiScelti() == "no" {
 		// poca memoria: niente riconoscimento di volti e oggetti, la galleria funziona lo stesso
 		righe = append(righe, "IMMICH_CONFIG_MACHINE_LEARNING_ENABLED=false")
@@ -207,6 +212,18 @@ func (a *App) fileCompose() (map[string][]byte, error) {
 		"docker-compose.yml": []byte(composeUfficiale),
 		".env":               []byte(strings.Join(righe, "\n") + "\n"),
 	}, nil
+}
+
+// altriInGalleria: in galleria ci sono foto che stanno su HD diversi da quello in uso.
+func (a *App) altriInGalleria() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, d := range a.dischi {
+		if d.Raccolta != "" && d.Seriale != a.serialeInUso() {
+			return true
+		}
+	}
+	return false
 }
 
 // composeGalleria: le modifiche al file ufficiale di Immich per questo HD e questo PC.

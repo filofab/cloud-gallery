@@ -19,6 +19,7 @@ Il programma è in `launcher/`: un solo file per Windows e uno per Linux, senza 
 | **Telefono** | QR per scaricare l'app (App Store e Google Play), QR per provare la rete, l'indirizzo da scrivere nell'app, cosa mettere se usi più di una Wi-Fi e i passi per iPhone e Android. |
 | **Pannello** | Per le volte successive: accendi o spegni, **Stacca in sicurezza**, copia del database, avvio automatico su quel PC. Avvisa se il PC è su una rete non autorizzata. |
 | **Dischi** | Tutti gli HD e SSD conosciuti, collegati o no: spazio, salute, quando si sono visti l'ultima volta. **Stacca** ne espelle uno solo; se non è quello della galleria, la galleria resta accesa. Un disco che torna viene riconosciuto da solo in pochi secondi. |
+| **Cerca** | Dove sta un file, per nome, cartella, periodo, tipo e disco, anche su un disco staccato. Dice se ce n'è una copia altrove. |
 | **Guida** | Come aprire la dashboard e Immich dal PC e dagli altri dispositivi, cosa fare con altri HD, cosa guardare se qualcosa non si apre. Si legge anche con l'HD staccato. |
 | **Diagnosi** | Riconosce i problemi già incontrati e propone il rimedio. "Scrivi il rapporto" salva un riepilogo senza password in `_cloud-gallery\log`. |
 
@@ -60,16 +61,27 @@ Il launcher aggancia da sé gli HD che servono, in una cartella condivisa con i 
 
 ## Altri HD
 
-Le istruzioni per la persona sono nella pagina **Guida**. Il launcher segue un HD solo per volta e lo riconosce dal numero di serie del volume (`seriale_volume` in `_cloud-gallery\config.json`).
+Le istruzioni per la persona sono nella pagina **Guida**. I dischi si riconoscono dal numero di serie del volume. L'elenco sta sul PC (`%LOCALAPPDATA%\CloudGallery\gallerie\<progetto>\dischi.json`), con una copia sull'HD della galleria.
 
-| Caso | Oggi |
+| Caso | Cosa fare |
 |---|---|
-| foto di un altro HD | si copiano sull'HD della galleria, in una cartella nuova, poi "Fai leggere le cartelle a Immich". `pc\unisci-immich.py cartella` copia solo i file che mancano e li rilegge: [9-unire-vecchio-immich.md](9-unire-vecchio-immich.md) |
-| un vecchio Immich | `pc\unisci-immich.py`, stessa guida |
-| seconda copia | solo a mano, a galleria spenta, senza verifica |
-| un HD nuovo al posto di quello della galleria | non ancora: con i soli file copiati `seriale_volume` resta quello vecchio, e il launcher continua ad aspettare l'HD di prima |
+| foto di un altro HD in galleria | Dischi, "Mostra le sue foto in galleria": restano su quell'HD, in sola lettura |
+| un vecchio Immich | `pc\unisci-immich.py`: [9-unire-vecchio-immich.md](9-unire-vecchio-immich.md). Mostrare le sue cartelle non porta album, preferiti e volti |
+| seconda copia | per ora solo a mano, a galleria spenta, senza verifica |
+| un HD nuovo al posto di quello della galleria | non ancora: con i soli file copiati il numero di serie resta quello vecchio, e il launcher continua ad aspettare l'HD di prima |
 
-Da fare, se serve: un secondo HD in sola lettura nella stessa galleria, la seconda copia automatica con verifica, il passaggio a un HD nuovo.
+### Le foto di un altro HD
+
+- Ogni HD ha una raccolta sua in Immich, con le cartelle scelte. Nel contenitore sta sempre in `/mnt/archivi/<nome>`, in sola lettura: il nome non cambia mai, anche se si rinomina il disco nella pagina.
+- **A HD staccato** restano le anteprime, che stanno sul PC. Se Immich rilegge le cartelle proprio allora, mette quelle foto nel cestino: il launcher se ne accorge e le rimette, senza perdere volti e nomi.
+- **Staccarlo mentre Immich lo legge** si può: finisce il file che ha aperto e si ferma. Le foto rimaste indietro si rileggono quando l'HD torna.
+- **La cartella protetta**: le copie di quelle foto che stanno su un altro HD restano fuori dalla raccolta, altrimenti si vedrebbero nella galleria normale. Non compaiono nemmeno in Cerca.
+- Con più HD in galleria si spengono due controlli notturni di Immich, quelli sui file "mancanti" e "in più": con un HD staccato darebbero falsi allarmi, con un pulsante per cancellare. Quello sulle impronte resta acceso.
+- Vale per Windows. Su Linux arriva con la fase 3 del piano.
+
+### L'elenco dei file
+
+Cerca lavora su un elenco di nomi, pesi e date, senza aprire i file. Per gli altri dischi si rilegge da solo quando tornano, se ha più di un giorno; per l'HD della galleria con "Aggiorna l'elenco". Ciò che arriva dal telefono si sa subito da Immich. Gli elenchi stanno solo sul PC: sugli altri dischi non si scrive nulla.
 
 ## Dove stanno i dati
 

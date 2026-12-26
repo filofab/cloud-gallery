@@ -29,6 +29,8 @@ type Disco struct {
 	Noto     bool      `json:"noto"`               // aggiunto dalla persona, oppure è l'HD della galleria
 	Ignorato bool      `json:"ignorato,omitempty"` // la persona non vuole usarlo qui
 	Galleria bool      `json:"galleria,omitempty"` // ha dentro una galleria
+	Raccolta string    `json:"raccolta,omitempty"` // id della raccolta di Immich che mostra le sue foto
+	Cartelle []string  `json:"cartelle,omitempty"` // le cartelle che si vedono in galleria
 }
 
 // Volume: un disco collegato in questo momento. Prima arriva ciò che si sa subito, poi modello e salute.
@@ -409,6 +411,7 @@ func (a *App) cambiaDisco(seriale string, f func(d *Disco) error) error {
 		return errors.New("non conosco questo disco: ricollegalo e riprova")
 	}
 	err := f(d)
+	a.ricercaOra = time.Time{}
 	a.mu.Unlock()
 	if err != nil {
 		return err
@@ -428,6 +431,9 @@ func (a *App) ignoraDisco(seriale string) error {
 	return a.cambiaDisco(seriale, func(d *Disco) error {
 		if d.Seriale == a.serialeInUso() {
 			return errors.New("è l'HD della galleria: non si può ignorare")
+		}
+		if len(d.Cartelle) > 0 {
+			return errors.New("le sue foto sono in galleria: prima toglile, da Foto in galleria")
 		}
 		d.Noto, d.Ignorato = false, true
 		return nil
@@ -460,8 +466,17 @@ func (a *App) dimenticaDisco(seriale string) error {
 		a.mu.Unlock()
 		return errors.New("è l'HD della galleria: non si può dimenticare")
 	}
+	d := a.dischi[seriale]
+	if d != nil && len(d.Cartelle) > 0 {
+		a.mu.Unlock()
+		return errors.New("le sue foto sono in galleria: ricollegalo e toglile prima, da Foto in galleria")
+	}
 	delete(a.dischi, seriale)
+	a.ricercaOra = time.Time{}
 	a.mu.Unlock()
+	if d != nil {
+		_ = os.Remove(a.dirProgetto("indici", d.Nome+".json.gz"))
+	}
 	a.salvaDischi(true)
 	return nil
 }
@@ -505,6 +520,15 @@ func (a *App) espelliVolumi(ctx context.Context, volumi []Volume, passo func(str
 	if !a.inProva() && !v.Esterno() {
 		return errors.New("non è un disco USB esterno: si stacca solo a PC spento")
 	}
+	for _, x := range volumi {
+		if d, ok := a.disco(x.Seriale); ok {
+			riparti, err := a.lasciaImmich(ctx, d, passo)
+			defer riparti()
+			if err != nil {
+				return err
+			}
+		}
+	}
 	passo("Lo faccio lasciare a Docker e alla parte Linux di Windows")
 	for _, x := range volumi {
 		if nome := a.nomeDi(x.Seriale); nome != "" {
@@ -523,6 +547,7 @@ func (a *App) espelliVolumi(ctx context.Context, volumi []Volume, passo func(str
 	if a.inProva() {
 		passo("Prova: il disco non viene espulso")
 		_ = os.WriteFile(filepath.Join(v.Radice, ".scollegato"), nil, 0o644)
+		a.segnaTolti(volumi)
 		return nil
 	}
 	passo("Chiedo a " + nomeSistema() + " di espellerlo")
@@ -530,9 +555,34 @@ func (a *App) espelliVolumi(ctx context.Context, volumi []Volume, passo func(str
 		a.riprendi(ctx, volumi)
 		return err
 	}
+	a.segnaTolti(volumi)
 	a.guardaPresto()
 	passo("Fatto: ora puoi togliere il cavo")
 	return nil
+}
+
+// segnaTolti: espulsi adesso. Va detto subito, senza aspettare il prossimo sguardo ai dischi: altrimenti la sorveglianza
+// li crederebbe ancora qui e li riaggancerebbe alla galleria.
+func (a *App) segnaTolti(volumi []Volume) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	via := map[string]bool{}
+	for _, v := range volumi {
+		via[v.Seriale] = true
+		if d := a.dischi[v.Seriale]; d != nil {
+			d.Visto = time.Now()
+			if !d.Noto && !d.Ignorato {
+				delete(a.dischi, v.Seriale)
+			}
+		}
+	}
+	var resto []Volume
+	for _, v := range a.volumi {
+		if !via[v.Seriale] {
+			resto = append(resto, v)
+		}
+	}
+	a.volumi = resto
 }
 
 // riprendi: Windows ha rifiutato, quindi il disco resta qui e torna com'era.
@@ -581,6 +631,10 @@ type VistaDisco struct {
 	Esterno   bool   `json:"esterno"`
 	Nuovo     bool   `json:"nuovo"`
 	Salute    string `json:"salute,omitempty"` // buona, da controllare, cattiva
+
+	ElencoDel  *time.Time     `json:"elencoDel,omitempty"`
+	File       int            `json:"file"`
+	InGalleria *StatoRaccolta `json:"inGalleria,omitempty"`
 }
 
 type VistaDischi struct {
@@ -602,7 +656,25 @@ func salutePerPagina(v Volume) string {
 	return "buona"
 }
 
-func (a *App) vistaDischi() VistaDischi {
+func (a *App) vistaDischi(ctx context.Context) VistaDischi {
+	a.mu.Lock()
+	mostrati, acceso := []string{}, a.immich == "acceso"
+	nomi := []string{}
+	for _, d := range a.dischi {
+		nomi = append(nomi, d.Nome)
+		if d.Raccolta != "" {
+			mostrati = append(mostrati, d.Raccolta)
+		}
+	}
+	a.mu.Unlock()
+	var stati map[string]StatoRaccolta
+	if acceso && len(mostrati) > 0 {
+		stati = a.statiRaccolte(ctx)
+	}
+	indici := map[string]*Indice{}
+	for _, n := range nomi {
+		indici[n] = a.indiceDi(n)
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	out := VistaDischi{Dischi: []VistaDisco{}}
@@ -621,6 +693,12 @@ func (a *App) vistaDischi() VistaDischi {
 	inUso := a.serialeInUso()
 	for _, d := range a.elencoDischi() {
 		x := VistaDisco{Disco: d, InUso: d.Seriale == inUso, Nuovo: !d.Noto && !d.Ignorato}
+		if idx := indici[d.Nome]; idx != nil {
+			x.ElencoDel, x.File = &idx.Creato, len(idx.Voci)
+		}
+		if s, ok := stati[d.Raccolta]; ok && d.Raccolta != "" {
+			x.InGalleria = &s
+		}
 		if v, ok := collegati[d.Seriale]; ok {
 			x.Collegato, x.Radice, x.Esterno, x.Salute = true, v.Radice, v.Esterno(), salutePerPagina(v)
 			if tot, lib, err := spazioDisco(v.Radice); err == nil && tot > 0 && !a.inProva() {

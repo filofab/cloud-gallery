@@ -39,15 +39,15 @@ let vista = null;
 let opNascosta = null;
 let opPrecedente = null;
 
-const SENZA_DISCO = ['dischi', 'guida', 'diagnosi']; // si aprono anche con l'HD staccato
+const SENZA_DISCO = ['dischi', 'cerca', 'mostra', 'guida', 'diagnosi']; // si aprono anche con l'HD staccato
 
 function mostra(nome) {
   if (!stato) return;
   if (!stato.presente && !SENZA_DISCO.includes(nome)) nome = 'nessun-disco';
   vista = nome;
   $$('section.vista').forEach((s) => s.classList.toggle('attiva', s.id === 'vista-' + nome));
-  $$('nav.passi button').forEach((b) => b.classList.toggle('attivo', b.dataset.vista === nome));
-  const carica = { controlli: caricaControlli, rete: caricaReti, cartelle: caricaCartelle, anteprima: caricaAnteprima, avvio: aggiornaAvvio, telefono: caricaTelefono, pannello: aggiornaPannello, dischi: caricaDischi, guida: aggiornaGuida, diagnosi: caricaDiagnosi }[nome];
+  $$('nav.passi button').forEach((b) => b.classList.toggle('attivo', b.dataset.vista === (nome === 'mostra' ? 'dischi' : nome)));
+  const carica = { controlli: caricaControlli, rete: caricaReti, cartelle: caricaCartelle, anteprima: caricaAnteprima, avvio: aggiornaAvvio, telefono: caricaTelefono, pannello: aggiornaPannello, dischi: caricaDischi, mostra: caricaMostra, cerca: caricaCerca, guida: aggiornaGuida, diagnosi: caricaDiagnosi }[nome];
   if (carica) Promise.resolve(carica()).catch(avviso);
   window.scrollTo(0, 0);
 }
@@ -64,6 +64,7 @@ async function aggiornaStato() {
   operazione();
   if (vista === 'guida') aggiornaGuida(); // anche se l'HD arriva o se ne va: la guida resta aperta mentre la si segue
   else if (vista === 'dischi') caricaDischi().catch(() => {});
+  else if (vista === 'cerca' || vista === 'mostra') { /* si sta scrivendo o scegliendo: resta tutto com'è */ }
   else if (primo || discoCambiato) mostra(s.fase);
   else if (vista === 'avvio') aggiornaAvvio();
   else if (vista === 'pannello') aggiornaPannello();
@@ -75,7 +76,7 @@ function testata() {
   $('#dove').textContent = s.pc + (s.prova ? ' · PROVA' : '');
   const pd = $('#pillola-disco');
   pd.className = 'pillola ' + (s.presente ? 'acceso' : 'attesa');
-  pd.lastChild.textContent = s.presente ? 'HD ' + (s.nomeDisco || s.radice) : 'HD non collegato';
+  pd.lastChild.textContent = s.presente ? (s.titoloDisco || s.nomeDisco || s.radice) : 'HD non collegato';
   const pi = $('#pillola-immich');
   const nomi = { acceso: 'Galleria accesa', spento: 'Galleria spenta', 'in avvio': 'Si accende…', 'in arresto': 'Si spegne…', errore: 'Galleria: errore' };
   pi.className = 'pillola ' + ({ acceso: 'acceso', 'in avvio': 'attesa', 'in arresto': 'attesa', errore: 'errore' }[s.immich] || '');
@@ -99,7 +100,7 @@ function operazione() {
   if (disegno !== opDisegnata) { opDisegnata = disegno; disegnaOperazione(op); }
   // a fine operazione si rinfresca la vista
   if (opPrecedente && opPrecedente.inizio === op.inizio && !opPrecedente.finita && op.finita) {
-    if (vista && !['avvio', 'pannello', 'dischi', 'guida'].includes(vista)) mostra(vista);
+    if (vista && !['avvio', 'pannello', 'dischi', 'cerca', 'guida'].includes(vista)) mostra(vista);
     if (!op.errore) { const inizio = op.inizio; setTimeout(() => { if (stato.operazione && stato.operazione.inizio === inizio && !stato.operazione.errore) nascondiOp(); }, op.nome.startsWith('Stacco') ? 15000 : 6000); }
   }
   opPrecedente = op;
@@ -603,5 +604,7 @@ function collega() {
 }
 
 collega();
+collegaCerca();
+collegaMostra();
 aggiornaStato();
 setInterval(() => { aggiornaStato(); if (vista === 'anteprima' && anteprima && !anteprima.pronta) caricaAnteprima().catch(() => {}); }, 2000);

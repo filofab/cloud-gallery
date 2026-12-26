@@ -64,6 +64,13 @@ function schedaDisco(d) {
   else if (d.salute === 'da controllare') frase('Salute: Windows lo segna da controllare. Vedi i Controlli.', 'avviso-testo');
   else if (d.salute === 'cattiva') frase('Salute: Windows dice che il disco si sta rompendo. Copia subito ciò che c\'è sopra.', 'avviso-testo');
   if (!d.collegato) frase('Visto l\'ultima volta il ' + data(d.visto) + '.');
+  const cart = d.cartelle || [];
+  if (cart.length && !d.inUso) {
+    const g = d.inGalleria;
+    const quante = g ? `${numero.format(g.foto)} foto e ${numero.format(g.video)} video` : 'le foto';
+    frase(`In galleria: ${quante} di ${cart.length === 1 ? 'una cartella' : cart.length + ' cartelle'}.` + (g && g.daLeggere ? ` ${numero.format(g.daLeggere)} ancora da leggere${d.collegato ? '' : ' quando lo ricolleghi'}.` : '') + (d.collegato ? '' : ' Adesso si vedono le anteprime; gli originali tornano quando lo ricolleghi.'));
+  }
+  if (!d.nuovo) frase(d.elencoDel ? `Cerca trova i suoi ${numero.format(d.file)} file, anche quando non è collegato. Elenco del ${data(d.elencoDel, false)}.` : 'Cerca non conosce ancora i suoi file.');
   if (frasi.children.length) s.appendChild(frasi);
 
   const az = testo('div', null, 'riga');
@@ -73,6 +80,8 @@ function schedaDisco(d) {
     aggiungi('Ignora', () => suDisco('ignora', d));
   }
   if (d.collegato && d.esterno) aggiungi('Stacca', () => stacca(d));
+  if (!d.nuovo && d.collegato && !d.inUso && !d.galleria) aggiungi((d.cartelle || []).length ? 'Foto in galleria' : 'Mostra le sue foto in galleria', () => apriMostra(d));
+  if (!d.nuovo && d.collegato) aggiungi('Aggiorna l\'elenco', () => avviaOp('/api/dischi/elenco', { seriale: d.seriale_volume }), 'link');
   if (!d.nuovo) aggiungi('Cambia nome', () => rinomina(s, nome, d), 'link');
   if (!d.nuovo && !d.collegato && !d.inUso) aggiungi('Dimentica', () => { if (confirm(`Togliere "${d.titolo}" dall'elenco? Sul disco non cambia nulla, e se lo ricolleghi lo ritrovi come nuovo.`)) suDisco('dimentica', d); }, 'link');
   s.appendChild(az);

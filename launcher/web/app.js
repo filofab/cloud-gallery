@@ -39,7 +39,7 @@ let vista = null;
 let opNascosta = null;
 let opPrecedente = null;
 
-const SENZA_DISCO = ['dischi', 'copie', 'cerca', 'mostra', 'guida', 'diagnosi']; // si aprono anche con l'HD staccato
+const SENZA_DISCO = ['dischi', 'copie', 'cerca', 'link', 'mostra', 'guida', 'diagnosi']; // si aprono anche con l'HD staccato
 
 function mostra(nome) {
   if (!stato) return;
@@ -47,7 +47,7 @@ function mostra(nome) {
   vista = nome;
   $$('section.vista').forEach((s) => s.classList.toggle('attiva', s.id === 'vista-' + nome));
   $$('nav.passi button').forEach((b) => b.classList.toggle('attivo', b.dataset.vista === (nome === 'mostra' ? 'dischi' : nome)));
-  const carica = { controlli: caricaControlli, rete: caricaReti, cartelle: caricaCartelle, anteprima: caricaAnteprima, avvio: aggiornaAvvio, telefono: caricaTelefono, pannello: aggiornaPannello, dischi: caricaDischi, mostra: caricaMostra, copie: () => caricaCopie(true), cerca: caricaCerca, guida: aggiornaGuida, diagnosi: caricaDiagnosi }[nome];
+  const carica = { controlli: caricaControlli, rete: caricaReti, cartelle: caricaCartelle, anteprima: caricaAnteprima, avvio: aggiornaAvvio, telefono: caricaTelefono, pannello: aggiornaPannello, dischi: caricaDischi, mostra: caricaMostra, copie: () => caricaCopie(true), cerca: caricaCerca, link: () => { linkDisegnati = ''; return caricaLink(); }, guida: aggiornaGuida, diagnosi: caricaDiagnosi }[nome];
   if (carica) Promise.resolve(carica()).catch(avviso);
   window.scrollTo(0, 0);
 }
@@ -65,6 +65,7 @@ async function aggiornaStato() {
   if (vista === 'guida') aggiornaGuida(); // anche se l'HD arriva o se ne va: la guida resta aperta mentre la si segue
   else if (vista === 'dischi') caricaDischi().catch(() => {});
   else if (vista === 'copie') caricaCopie().catch(() => {});
+  else if (vista === 'link') caricaLink().catch(() => {});
   else if (vista === 'cerca' || vista === 'mostra') { /* si sta scrivendo o scegliendo: resta tutto com'è */ }
   else if (primo || discoCambiato) mostra(s.fase);
   else if (vista === 'avvio') aggiornaAvvio();
@@ -101,7 +102,7 @@ function operazione() {
   if (disegno !== opDisegnata) { opDisegnata = disegno; disegnaOperazione(op); }
   // a fine operazione si rinfresca la vista
   if (opPrecedente && opPrecedente.inizio === op.inizio && !opPrecedente.finita && op.finita) {
-    if (vista && !['avvio', 'pannello', 'dischi', 'copie', 'cerca', 'guida'].includes(vista)) mostra(vista);
+    if (vista && !['avvio', 'pannello', 'dischi', 'copie', 'cerca', 'link', 'guida'].includes(vista)) mostra(vista);
     if (!op.errore) { const inizio = op.inizio; setTimeout(() => { if (stato.operazione && stato.operazione.inizio === inizio && !stato.operazione.errore) nascondiOp(); }, op.nome.startsWith('Stacco') ? 15000 : 6000); }
   }
   opPrecedente = op;
@@ -612,5 +613,6 @@ collegaCerca();
 collegaMostra();
 collegaOrdine();
 collegaCopie();
+collegaLink();
 aggiornaStato();
 setInterval(() => { aggiornaStato(); if (vista === 'anteprima' && anteprima && !anteprima.pronta) caricaAnteprima().catch(() => {}); }, 2000);

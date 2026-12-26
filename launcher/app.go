@@ -83,6 +83,7 @@ type App struct {
 	immichOra  time.Time         // ultima domanda al database per i conti della pagina
 	lavori     []*Lavoro         // copie e spostamenti
 	copiaOra   *lavoroInCorso    // quello che sta lavorando adesso, uno solo per volta
+	ingresso   *Ingresso         // i link pubblici: chi li apre da fuori casa
 }
 
 // DiscoNoto: l'ultimo HD della galleria usato su questo PC, da aspettare all'accensione.
@@ -133,6 +134,7 @@ func nuovaApp(o Opzioni) *App {
 	}
 	a.caricaDischi()
 	a.caricaLavori()
+	a.ingresso = nuovoIngresso(a)
 	logf("launcher %s acceso su %s (%s)", versione, nomePC(), sistemaOperativo())
 	return a
 }
@@ -817,7 +819,8 @@ func (a *App) giro() {
 	}
 	ctx := context.Background()
 	a.seguiReti(ctx)
-	a.seguiLavori() // le copie vanno avanti anche a galleria spenta
+	a.ingresso.segui(ctx) // anche a galleria spenta: chi apre un link deve trovare una risposta
+	a.seguiLavori()       // le copie vanno avanti anche a galleria spenta
 	radice := ""
 	if s := a.seriale(); s != "" {
 		radice = a.trovaVolume(s)

@@ -31,6 +31,7 @@
     <button data-vista="dischi"><span class="num">▤</span>Dischi</button>
     <button data-vista="copie"><span class="num">⧉</span>Copie</button>
     <button data-vista="cerca"><span class="num"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg></span>Cerca</button>
+    <button data-vista="link"><span class="num"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.9.9"/><path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l.9-.9"/></svg></span>Link</button>
     <button data-vista="guida"><span class="num">i</span>Guida</button>
     <button data-vista="diagnosi"><span class="num">?</span>Diagnosi</button>
   </nav>
@@ -382,9 +383,43 @@
       <p class="secondario piccolo">Le foto della cartella protetta di Immich non compaiono qui.</p>
     </section>
 
+    <section class="vista" id="vista-link">
+      <h2>Link pubblici</h2>
+      <p class="secondario">Fai vedere un album a chi non ha un account, anche se è lontano: basta mandargli il link. Da internet si aprono solo i link che scegli qui. Il resto della galleria e la pagina di accesso restano chiusi.</p>
+      <div class="scheda">
+        <div class="disco-testa">
+          <div><h3>Indirizzo pubblico</h3><div class="secondario da-copiare" id="link-indirizzo"></div></div>
+          <span class="pillola" id="link-pillola"><span class="punto"></span><span></span></span>
+        </div>
+        <p id="link-spiega" role="status"></p>
+        <div class="messaggio avviso nascosto" id="link-problema" style="margin:0 0 14px"></div>
+        <button class="pulsante primario" id="link-apri">Accendi i link pubblici</button>
+        <button class="pulsante" id="link-chiudi">Spegni i link pubblici</button>
+      </div>
+      <div id="link-elenco"></div>
+      <div class="scheda">
+        <h3>Creare un link</h3>
+        <ol class="istruzioni">
+          <li>In Immich apri l'album, premi <b>Condividi</b> e poi <b>Crea link</b>.</li>
+          <li>Scegli una password, una scadenza e se si possono scaricare o caricare foto. Se spegni <b>Mostra metadati</b> restano nascosti data e luogo, e gli originali non si scaricano.</li>
+          <li>Il link compare qui: premi <b>Apri a chi è fuori casa</b>, poi <b>Copia</b>, e mandalo a chi vuoi.</li>
+        </ol>
+        <p style="margin:12px 0 0"><a class="pulsante" id="link-gestisci" target="_blank" rel="noopener">Gestisci i link in Immich</a></p>
+      </div>
+      <div class="scheda">
+        <h3>Da sapere</h3>
+        <ul class="istruzioni">
+          <li>I link funzionano quando questo PC è acceso con l'HD collegato. Altrimenti chi li apre legge di riprovare più tardi.</li>
+          <li>Da fuori la velocità è bassa: per le foto va bene, i video pesanti possono fermarsi a caricare.</li>
+          <li>Chi carica può aggiungere solo foto e video, in tutto fino a <input type="number" id="link-limite" min="1" max="200" step="1" style="width:5em" aria-label="GB al giorno"> GB al giorno, e mai se l'HD si sta riempiendo.<span id="link-oggi"></span></li>
+          <li>Se cambi il nome del PC in Tailscale, i link già mandati smettono di funzionare.</li>
+        </ul>
+      </div>
+    </section>
+
     <section class="vista guida" id="vista-guida">
       <h2>Guida</h2>
-      <p class="secondario">Come aprire la dashboard e le foto, e cosa fare con altri HD.</p>
+      <p class="secondario">Come aprire la dashboard e le foto, condividere un album e usare altri HD.</p>
       <div class="colonne2">
         <div class="scheda">
           <h3>Aprire la dashboard</h3>
@@ -471,6 +506,15 @@
         </details>
         <p class="secondario piccolo">Per non confonderli, dai un nome a ogni disco: in Dischi premi Cambia nome.</p>
       </div>
+      <div class="scheda">
+        <h3>Condividere un album con chi non è di casa</h3>
+        <ol class="istruzioni">
+          <li>In Immich apri l'album, premi <b>Condividi</b> e <b>Crea link</b>. Conviene mettere una password e una scadenza.</li>
+          <li>In <button class="link" data-vai="link">Link</button> accendi i link pubblici, una volta sola, poi premi <b>Apri a chi è fuori casa</b> su quello che ti serve.</li>
+          <li>Premi <b>Copia</b> e mandalo. Chi lo riceve lo apre nel browser, senza installare nulla e senza account.</li>
+        </ol>
+        <p class="secondario piccolo">Ogni link nuovo resta chiuso da fuori finché non lo apri tu, e puoi richiuderlo quando vuoi. Dentro casa funziona sempre, con l'indirizzo della galleria.</p>
+      </div>
       <div class="colonne2">
         <div class="scheda">
           <h3>L'HD della galleria, ogni giorno</h3>
@@ -487,6 +531,7 @@
           <ul class="istruzioni">
             <li><b>La dashboard</b>: fai doppio clic su <b>Avvia Galleria</b>, sull'HD.</li>
             <li><b>Immich</b>: guarda in alto a destra. Se la galleria è spenta, premi <b>Accendi</b> nel <button class="link" data-vai="pannello">Pannello</button>. Se hai appena acceso il PC, aspetta qualche minuto.</li>
+            <li><b>Le foto appena caricate dal PC sono senza miniatura</b>: ricarica la pagina con il tasto F5. Le foto sono a posto: Immich le mostra un attimo prima di aver preparato la miniatura, e poi non ci riprova.</li>
             <li><b>Non basta?</b> La <button class="link" data-vai="diagnosi">Diagnosi</button> riconosce i problemi più comuni e propone il rimedio.</li>
           </ul>
         </div>
@@ -526,6 +571,7 @@
 <script src="/web/dischi.js"></script>
 <script src="/web/cerca.js"></script>
 <script src="/web/copie.js"></script>
+<script src="/web/link.js"></script>
 <script src="/web/app.js"></script>
 </body>
 </html>

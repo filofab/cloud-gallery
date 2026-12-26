@@ -308,3 +308,12 @@ func sistemaOperativo() string { return "linux" }
 func etichettaDi(radice string) string { return filepath.Base(puntoDiMontaggio(radice)) }
 
 func fileBloccati(string) []string { return nil }
+
+// percorsoTailscale: vuoto se Tailscale non è installato.
+func percorsoTailscale() string {
+	p, err := exec.LookPath("tailscale")
+	if err != nil {
+		return ""
+	}
+	return p
+}

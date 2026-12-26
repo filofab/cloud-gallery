@@ -42,6 +42,11 @@ name: {{.Progetto}}
 services:
   immich-server:
     container_name: {{.Prefisso}}_server
+{{- if .Pubblico}}
+    environment:
+      # L'indirizzo dei link pubblici: Immich lo mette in quelli che si copiano.
+      IMMICH_CONFIG_SERVER_EXTERNAL_DOMAIN: {{.Pubblico}}
+{{- end}}
     volumes: !override
       # La cartella dell'HD è collegata tutta insieme: così Immich sposta le foto appena arrivate da "upload" a
       # "library" senza riscriverle. Collegate una per una, le copiava, le rileggeva e cancellava la prima copia:
@@ -243,8 +248,13 @@ func (a *App) composeGalleria() ([]byte, error) {
 	case "cuda":
 		variante, gpu = "-cuda", true
 	}
+	pubblico := ""
+	if u := a.ingresso.indirizzoPerImmich(); u != "" {
+		pubblico = yamlStringa(u)
+	}
 	var b bytes.Buffer
 	err := modelloOverride.Execute(&b, map[string]any{
+		"Pubblico":  pubblico,
 		"Progetto":  a.prog.Nome,
 		"Prefisso":  a.prog.Prefisso,
 		"Casa":      yamlStringa(a.sorgenteCasa()),

@@ -329,6 +329,27 @@ func (a *App) avviaServer() error {
 		}
 		return nil, errors.New("richiesta sconosciuta")
 	})
+	get("/api/link", func(r *http.Request) (any, error) { return a.ingresso.vista(r.Context()), nil })
+	post("/api/link/{azione}", func(r *http.Request) (any, error) {
+		var q struct {
+			ID string
+			GB int
+		}
+		if err := leggiCorpo(r, &q); err != nil {
+			return nil, err
+		}
+		switch r.PathValue("azione") {
+		case "apri":
+			return ok(), a.esegui("Accendo i link pubblici", a.ingresso.apri)
+		case "chiudi":
+			return ok(), a.esegui("Spengo i link pubblici", a.ingresso.chiudi)
+		case "accendi", "spegni":
+			return ok(), a.ingresso.scegli(r.Context(), q.ID, r.PathValue("azione") == "accendi")
+		case "limite":
+			return ok(), a.ingresso.impostaLimite(q.GB)
+		}
+		return nil, errors.New("richiesta sconosciuta")
+	})
 	post("/api/spegni-docker", func(r *http.Request) (any, error) {
 		return ok(), a.esegui("Spengo Docker Desktop", func(ctx context.Context, passo func(string)) error {
 			passo("Spengo Docker Desktop: si ferma anche l'altro Immich, se c'è")

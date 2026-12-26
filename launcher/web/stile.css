@@ -251,6 +251,15 @@ pre.registro { background: var(--superficie-2); border-radius: 8px; padding: 10p
 .pulsante.mini { padding: 3px 10px; }
 input[type=number] { border: 1px solid var(--bordo); border-radius: 8px; padding: 5px 8px; background: var(--superficie); }
 
+/* link pubblici */
+.indirizzo-link { margin-bottom: 10px; }
+.indirizzo-link input { min-width: 0; text-overflow: ellipsis; }
+#link-elenco details { margin-bottom: 14px; }
+#link-elenco summary { cursor: pointer; color: var(--accento); }
+.qr-link { width: 180px; height: 180px; margin-top: 10px; padding: 6px; background: #fff; border-radius: 10px; }
+.qr-link svg { width: 100%; height: 100%; }
+#vista-link .istruzioni input { padding: 2px 6px; }
+
 /* copie */
 fieldset.scelta { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 fieldset.scelta legend { font-weight: 600; padding: 0; margin-bottom: 6px; }

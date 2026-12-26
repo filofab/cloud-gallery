@@ -553,6 +553,17 @@ func dockerInstallato() bool {
 	return esiste(filepath.Join(os.Getenv("ProgramFiles"), "Docker", "Docker", "Docker Desktop.exe"))
 }
 
+// percorsoTailscale: vuoto se Tailscale non è installato.
+func percorsoTailscale() string {
+	if p, err := exec.LookPath("tailscale"); err == nil {
+		return p
+	}
+	if p := filepath.Join(os.Getenv("ProgramFiles"), "Tailscale", "tailscale.exe"); esiste(p) {
+		return p
+	}
+	return ""
+}
+
 // sorgenteDocker: come si scrive una cartella del PC per Docker Desktop.
 func sorgenteDocker(p string) string { return p }
 

@@ -14,6 +14,7 @@ Aggiornato il 26/12/2026.
 - **Sull'HD, in `_cloud-gallery\`**: copia del database (riletta e controllata) e tutte le anteprime (3,7 GB, confrontate con le originali).
 - **Risultato dell'analisi**: nella galleria (volumi Docker `cloud-gallery-pc_*`, **da non cancellare**) e sull'HD. In `Documenti\cloud-gallery-analisi` resta solo il database del 20/12 (65 MB). Video da leggere: 1.134 su 1.170.
 - **Spazio su C del PC**: 78 GB liberi dopo la pulizia del 24/12, erano 50. Il progetto ne occupa circa 18, dentro Docker, di cui 7 per il solo programma dei volti con la scheda NVIDIA.
+- **Link pubblici per chi è fuori casa: costruiti ma NON ancora in funzione.** Il codice è nella repo; il launcher acceso sull'HD è ancora quello di prima e da internet non si apre nulla. Dal 26/12 il PC in Tailscale si chiama `galleria` (prima `msi`), l'indirizzo numerico è lo stesso.
 - **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
 - **Copie**: le foto del vecchio Immich e di `7_FOTO` stanno su tutti e due i dischi. Tutto il resto del disco da 1 TB è probabilmente in copia unica. Il launcher ora sa fare la seconda copia: quella della galleria sull'SSD è da 116 GB, ma 99 ci sono già e ne resterebbero 17 da copiare. **Non è ancora partita**: lo decide la persona.
 
@@ -21,6 +22,7 @@ Aggiornato il 26/12/2026.
 
 | # | Cosa | Chi | Dove |
 |---|---|---|---|
+| 0 | **finire i link pubblici**: guardare la pagina Link nel browser (chiaro, scuro, schermo stretto); provare su una galleria finta spegnimento e riaccensione dei link, HD staccato e riavvio del launcher; poi `costruisci.ps1 -SuHD D:\`, avvio dal terminale vero, conti prima e dopo. La persona preme "Accendi i link pubblici" e apre i suoi link; prova dal telefono con i dati mobili e Tailscale spento. Mancano anche `docs/8-launcher.md`, `README.md` e la regola in `CLAUDE.md` | Claude, persona | PC |
 | 1 | ridurre a una volta al mese il controllo notturno di Immich, che oggi rilegge l'HD ogni notte fino a un'ora: va messo nelle impostazioni del launcher. Proposto alla persona | Claude, persona | PC |
 | 2 | leggere i contatori interni dell'HD (settori rovinati, ore di uso, temperatura), con il permesso di Windows | persona, Claude | PC |
 | 3 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
@@ -48,6 +50,7 @@ Aggiornato il 26/12/2026.
 - **Le spiegazioni d'uso stanno nella dashboard**, pagina Guida (25/12), per scelta della persona. Su GitHub solo gli screenshot e due righe per aprirla.
 - **Più HD** (25/12), scelte della persona: le foto di un HD staccato restano visibili in galleria. Si sceglie l'ordine in cui riempire gli HD: pieno uno, le foto nuove vanno sul successivo. Si devono poter clonare e spostare i dati da un HD all'altro, e cercare dove sta un file per nome, data e tipo.
 - **Il launcher non cancella mai da solo** (26/12, nel piano approvato): dopo uno spostamento gli originali restano finché la persona non preme Libera e conferma. Ciò che si cancella sull'originale resta nella copia.
+- **Link pubblici** (26/12), scelte della persona: passano da Tailscale (Funnel), senza porte sul router. Chi li apre può vedere, scaricare e caricare come dice ogni link; caricamenti solo di foto e video, 5 GB al giorno in tutto, mai se l'HD si riempie. Da fuori funzionano solo i link accesi uno per uno nella dashboard. Immich non va mai pubblicato direttamente: davanti c'è sempre l'ingresso del launcher.
 - **Una sessione Claude a ogni accensione** su ogni macchina, di nome `claude-gallery-<macchina>`.
 - **Disco sul Pi 3 senza hub alimentato**: scelta della persona, dopo l'avviso sul rischio di cali di tensione.
 - **Niente PhotoSync e niente invio dal telefono al Pi 3**: la persona userà l'app Immich quando ci sarà la centrale. Immich sul Pi 3 escluso: 904 MB di RAM contro 4 GB minimi, database non su NTFS, e l'analisi del PC si riprende solo su un Immich nuovo. Nessuna app SFTP gratuita per iPhone verificata come capace di mantenere gli originali. Fino ad allora le foto restano sul telefono.
@@ -84,6 +87,9 @@ Aggiornato il 26/12/2026.
 - **Windows rifiuta di espellere un HD perché lo tiene la sua parte Linux (WSL)**, anche se nessuno lo usa: all'accensione lo aggancia in Docker, in Ubuntu e nelle finestre Linux. Tolto da tutti questi posti, `E:` si è staccato subito, con la galleria accesa. Per `D:` il 22/12 WSL era già spento, quindi lì può esserci anche un'altra causa.
 - **Un HD collegato dopo l'accensione si può far vedere a Docker senza riavviarlo**: si aggancia a mano nella sua macchina virtuale, in una cartella condivisa con i contenitori (`/mnt/host/wsl`). Provato con l'SSD vero: due decimi di secondo.
 - **Nel database di Immich c'è una riga del launcher** (`system_metadata`, chiave `cloud-gallery`): dice quale HD è `/data`. Senza, con più HD le foto verrebbero attribuite al disco sbagliato.
+- **Immich e i link condivisi** (letto nel codice della v4.0.0 e provato): la password si controlla solo all'apertura della pagina, non sulle foto; e se chi ha il link ricarica una foto identica a una protetta, Immich la aggancia all'album e la lascia aprire. L'ingresso del launcher (`launcher/portale.go`) impedisce tutte e due le cose.
+- **Foto caricate dal PC senza miniatura**: la pagina di Immich la chiede prima che sia pronta e non riprova. I file sono a posto, basta F5.
+- **Funnel è lento**: circa 2 Mbit/s nella prova. Bene per le foto, poco per i video pesanti.
 - **Immich sposta un file quando ne cambi data o descrizione**, sempre nella cartella in uso. Con più HD, quella foto passerebbe sull'HD che riceve le foto nuove, intera.
 - Nel firewall di Windows ci sono due regole di nome `avvia-galleria.exe`, nate dalle prove con `launcher\dist`: solo reti private, non servono e si possono togliere (Windows chiede il permesso).
 - **Il 22/12 alle 9:03 lo spegnimento chiesto dal menu Start non è arrivato in fondo**, senza un errore di Windows che dica perché. Prima di staccare l'HD controllare che il PC sia davvero spento. Il database si è recuperato da solo e i 792 file arrivati nell'ultima ora erano integri.
@@ -106,6 +112,8 @@ Aggiornato il 26/12/2026.
 - **Launcher, parte 4: Copie**, provata su una galleria finta con quattro dischi (73 controlli riusciti) e messa in funzione senza fermare quella vera. Ogni file si rilegge dal disco prima di contarlo come copiato. Provati: disco staccato a metà copia, foto rovinata, gemello che prende il posto dell'originale anche quando l'originale non c'è più, spostamento di anni e di cartelle con album, preferiti e descrizioni. Sui dischi veri è stata fatta solo la stima, senza copiare nulla.
 - **SSD aggiunto ai dischi conosciuti** da Claude, per poterci cercare dentro. Le sue foto non sono state messe in galleria: lo sceglie la persona, dalla pagina Dischi.
 - **Non ancora provato**: lo stacco vero di un disco dal pulsante della pagina.
+- **Miniature mancanti segnalate dalla persona**: riprodotto su una galleria finta, è un difetto della pagina di Immich. Le due foto e le loro miniature sono integre.
+- **Link pubblici, costruiti e provati su una galleria finta**, poi tolta: 64 controlli con un Immich vero, da estraneo onesto e da malintenzionato, più le prove automatiche. Tre risultati negativi erano errori della prova, rifatti e riusciti. L'indirizzo di Tailscale è stato provato davvero da internet con una paginetta vuota, poi spenta. **Non provati**: la pagina Link nel browser, spegnere e riaccendere, HD staccato, uso sulla galleria vera.
 
 ### 25/12/2026
 

@@ -7,7 +7,7 @@ Dove siamo, cosa è stato deciso e cosa è stato fatto. Ogni sessione Claude ape
 Aggiornato il 26/12/2026.
 
 - **Disco da 1 TB** (WD Elements, NTFS): collegato al PC come `D:`, 322 GB liberi. Ricontrollato il 25/12: sano per Windows, nessun errore di lettura registrato. I contatori interni del disco (SMART) non sono ancora stati letti, perché serve il permesso di Windows.
-- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La sua dashboard (`http://127.0.0.1:2290`, solo dal PC) ha una pagina **Guida** con tutte le spiegazioni d'uso e, dal 26/12, le pagine **Dischi**, con tutti gli HD e SSD conosciuti e lo stacco uno per uno, e **Cerca**, che trova un file per nome, periodo e tipo anche su un disco staccato. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
+- **PC = galleria di casa, gestita dal launcher** (`docs/8-launcher.md`): **accesa**. Il launcher parte da solo quando si accende il PC. La sua dashboard (`http://127.0.0.1:2290`, solo dal PC) ha una pagina **Guida** con tutte le spiegazioni d'uso e, dal 26/12, le pagine **Dischi**, con tutti gli HD e SSD conosciuti e lo stacco uno per uno, **Cerca**, che trova un file per nome, periodo e tipo anche su un disco staccato, e **Copie**, per seconde copie, gemelli e spostamenti. La porta della galleria è aperta solo sulle reti private. Indirizzi: `http://galleria.local:2284` sulle Wi-Fi autorizzate, `http://100.116.163.31:2284` con Tailscale. L'indirizzo numerico cambia con la Wi-Fi: lo mostra il pannello del launcher.
 - **Backup del telefono**: 1.740 file al 25/12, compresi i video delle Live Photo, tutti sull'HD in `D:\immich`, dove dal 25/12 ci sono anche i 5.327 file del vecchio Immich. La "Rete esterna" dell'app è impostata: a casa il telefono passa dall'indirizzo della Wi-Fi.
 - **Reti autorizzate sul PC: due**, la prima Wi-Fi di casa e una seconda, a cui il PC è collegato dal 24/12. Il telefono è arrivato alla galleria anche dalla seconda.
 - **Secondo disco sul PC, `E:`** (SSD USB, 489 GB, 104 liberi): il vecchio Immich (`E:\immich-upload`) e `7_FOTO` sono **uniti alla galleria su `D:`**. Il vecchio Immich è stato riletto tutto dall'HD ed è uguale agli originali; di `7_FOTO` sono uguali nome, peso e data, e il contenuto di un campione. Su `E:` restano tutti gli originali, come seconda copia. Anteprime e video convertiti del vecchio Immich sono stati tolti il 25/12, su richiesta della persona.
@@ -15,7 +15,7 @@ Aggiornato il 26/12/2026.
 - **Risultato dell'analisi**: nella galleria (volumi Docker `cloud-gallery-pc_*`, **da non cancellare**) e sull'HD. In `Documenti\cloud-gallery-analisi` resta solo il database del 20/12 (65 MB). Video da leggere: 1.134 su 1.170.
 - **Spazio su C del PC**: 78 GB liberi dopo la pulizia del 24/12, erano 50. Il progetto ne occupa circa 18, dentro Docker, di cui 7 per il solo programma dei volti con la scheda NVIDIA.
 - **pi3**: nodo installato ma senza disco. Il telefono non gli invia nulla.
-- **Copie**: le foto del vecchio Immich e di `7_FOTO` stanno su tutti e due i dischi. Tutto il resto del disco da 1 TB è probabilmente in copia unica.
+- **Copie**: le foto del vecchio Immich e di `7_FOTO` stanno su tutti e due i dischi. Tutto il resto del disco da 1 TB è probabilmente in copia unica. Il launcher ora sa fare la seconda copia: quella della galleria sull'SSD è da 116 GB, ma 99 ci sono già e ne resterebbero 17 da copiare. **Non è ancora partita**: lo decide la persona.
 
 ## Prossimi passi
 
@@ -25,10 +25,10 @@ Aggiornato il 26/12/2026.
 | 2 | leggere i contatori interni dell'HD (settori rovinati, ore di uso, temperatura), con il permesso di Windows | persona, Claude | PC |
 | 3 | provare la galleria fuori casa: Wi-Fi del telefono spenta e Tailscale acceso | persona | telefono |
 | 4 | provare dalla pagina Dischi lo stacco vero dell'SSD e poi dell'HD della galleria, togliendo e rimettendo i cavi. Per `D:` la galleria resta spenta finché non lo si ricollega | persona | PC |
-| 5 | **launcher con più HD** (piano approvato dalla persona il 25/12): fatte Dischi, Cerca, le foto degli altri HD in galleria e l'ordine in cui riempirli. Resta clona e sposta | Claude | PC |
+| 5 | far partire la seconda copia della galleria sull'SSD: pagina Copie, "Una seconda copia", "Solo la galleria". 17 GB da copiare, lo spazio c'è. Proposto alla persona | persona | PC |
 | 6 | facoltativo: recuperare altri 6 GB su C, con i volti sul processore invece della scheda NVIDIA e il disco virtuale di Docker compattato | persona | PC |
 | 7 | launcher fase 2 (PC Windows nuovo, Docker dall'HD senza internet) e fase 3 (Linux) | Claude, persona | |
-| 8 | decidere dove tenere una seconda copia del disco: fino ad allora non cancellare nulla dal telefono | persona | |
+| 8 | per una seconda copia di tutto `D:` (680 GB) serve un HD da almeno 1 TB, meglio un gemello: se `D:` si rompe prende il suo posto. Fino ad allora non cancellare nulla dal telefono | persona | |
 | 9 | decidere se far leggere a questo PC i 1.134 video rimasti: più di 4 ore | persona | PC |
 | 10 | quando arriva il Pi 5: spostare la galleria, comprese le foto arrivate dal telefono (da preparare; l'esportazione va rifatta) | tutti | pi5 |
 
@@ -47,6 +47,7 @@ Aggiornato il 26/12/2026.
 - **Unione del vecchio Immich** (24/12), scelte della persona: portare **tutto** su `D:`, compresi screenshot e WhatsApp. Le foto e i video originali restano anche su `E:`, come seconda copia: da `E:` si tolgono solo anteprime e video convertiti (36 GB), a unione controllata. `3_FPV ed altro` (207 GB) resta su `E:` e non si tocca. Il lavoro parte appena lo script è provato.
 - **Le spiegazioni d'uso stanno nella dashboard**, pagina Guida (25/12), per scelta della persona. Su GitHub solo gli screenshot e due righe per aprirla.
 - **Più HD** (25/12), scelte della persona: le foto di un HD staccato restano visibili in galleria. Si sceglie l'ordine in cui riempire gli HD: pieno uno, le foto nuove vanno sul successivo. Si devono poter clonare e spostare i dati da un HD all'altro, e cercare dove sta un file per nome, data e tipo.
+- **Il launcher non cancella mai da solo** (26/12, nel piano approvato): dopo uno spostamento gli originali restano finché la persona non preme Libera e conferma. Ciò che si cancella sull'originale resta nella copia.
 - **Una sessione Claude a ogni accensione** su ogni macchina, di nome `claude-gallery-<macchina>`.
 - **Disco sul Pi 3 senza hub alimentato**: scelta della persona, dopo l'avviso sul rischio di cali di tensione.
 - **Niente PhotoSync e niente invio dal telefono al Pi 3**: la persona userà l'app Immich quando ci sarà la centrale. Immich sul Pi 3 escluso: 904 MB di RAM contro 4 GB minimi, database non su NTFS, e l'analisi del PC si riprende solo su un Immich nuovo. Nessuna app SFTP gratuita per iPhone verificata come capace di mantenere gli originali. Fino ad allora le foto restano sul telefono.
@@ -78,10 +79,11 @@ Aggiornato il 26/12/2026.
 - **Il nome interno che Windows dà all'HD** cambia a ogni collegamento vero e resta uguale dopo un'espulsione rifiutata: il launcher li distingue così.
 - **Le anteprime in uso (3,4 GB) conviene tenerle sul PC**: una lettura sparsa richiede 12,6 ms dall'HD e 0,18 dal PC, e l'HD lavorerebbe a ogni pagina sfogliata. Le piccole e le grandi stanno nella stessa cartella, quindi non si possono dividere.
 - Dopo il riavvio Docker Desktop può non partire da solo: il launcher lo accende quando c'è l'HD.
-- **Se l'HD si collega con Docker già acceso, Docker non lo vede** ("bind source path does not exist"). Va riavviato Docker Desktop: il launcher se ne accorge e lo fa da solo, un paio di minuti.
+- **Se l'HD si collega con Docker già acceso, Docker non lo vede** ("bind source path does not exist"). Dal 26/12 il launcher lo aggancia da sé, senza riavviare Docker Desktop: lo riavvia solo se non ci riesce.
 - **Il 22/12 Windows non ha lasciato espellere l'HD nemmeno con Immich e Docker spenti**: conserva un riferimento al disco, senza dire chi lo tiene. La causa è da trovare. Non è il driver di EaseUS, sospettato all'inizio: il 20/12 questo PC aveva espulso l'HD senza problemi. Per staccare: "Stacca in sicurezza", poi PC spento del tutto con `shutdown /s /t 0` e cavo tolto a PC spento, oppure `pc\stacca-hd.ps1`. Il normale "Arresta il sistema" non basta, perché l'avvio rapido è attivo: tra il 22 e il 24/12 è andata bene, ma alla riaccensione Windows cercava ancora di scrivere sul disco che non c'era più.
 - **Windows rifiuta di espellere un HD perché lo tiene la sua parte Linux (WSL)**, anche se nessuno lo usa: all'accensione lo aggancia in Docker, in Ubuntu e nelle finestre Linux. Tolto da tutti questi posti, `E:` si è staccato subito, con la galleria accesa. Per `D:` il 22/12 WSL era già spento, quindi lì può esserci anche un'altra causa.
 - **Un HD collegato dopo l'accensione si può far vedere a Docker senza riavviarlo**: si aggancia a mano nella sua macchina virtuale, in una cartella condivisa con i contenitori (`/mnt/host/wsl`). Provato con l'SSD vero: due decimi di secondo.
+- **Nel database di Immich c'è una riga del launcher** (`system_metadata`, chiave `cloud-gallery`): dice quale HD è `/data`. Senza, con più HD le foto verrebbero attribuite al disco sbagliato.
 - **Immich sposta un file quando ne cambi data o descrizione**, sempre nella cartella in uso. Con più HD, quella foto passerebbe sull'HD che riceve le foto nuove, intera.
 - Nel firewall di Windows ci sono due regole di nome `avvia-galleria.exe`, nate dalle prove con `launcher\dist`: solo reti private, non servono e si possono togliere (Windows chiede il permesso).
 - **Il 22/12 alle 9:03 lo spegnimento chiesto dal menu Start non è arrivato in fondo**, senza un errore di Windows che dica perché. Prima di staccare l'HD controllare che il PC sia davvero spento. Il database si è recuperato da solo e i 792 file arrivati nell'ultima ora erano integri.
@@ -89,7 +91,7 @@ Aggiornato il 26/12/2026.
 - **Docker non restituisce a Windows lo spazio che libera**: dopo aver tolto immagini o volumi va compattato il suo disco virtuale (`docker_data.vhdx`), con Docker spento e il permesso di Windows.
 - **Sul PC il modello di cartelle di Immich era già impostato** su anno/mese/giorno: va lasciato così.
 
-**Mai provato dal vero**: dischi exFAT, la sessione remota a ogni accensione.
+**Mai provato dal vero**: dischi exFAT, la sessione remota a ogni accensione, e con dischi veri invece che finti il cambio di HD per le foto nuove, le copie e gli spostamenti.
 
 ## Attività svolte
 
@@ -101,6 +103,7 @@ Aggiornato il 26/12/2026.
 - **Difetto trovato dalle prove e corretto**: subito dopo uno stacco la sorveglianza riagganciava il disco appena tolto. Provati anche lo stacco mentre Immich sta leggendo, che non perde nulla, e una rilettura delle cartelle a disco assente.
 - **Launcher, parte 3: ordine in cui riempire gli HD**, provata su una galleria finta con due HD (45 controlli riusciti) e messa in funzione: galleria vera ferma circa 4 secondi, conti identici. Provati il primo HD pieno, staccato, strappato, il ritorno, l'interruzione a metà cambio e un secondo HD inutilizzabile: nessuna foto persa o mescolata. **Sulla galleria vera riceve foto solo `D:`**, finché la persona non aggiunge un altro HD.
 - **Difetto trovato dalle prove e corretto**: se il secondo HD non andava, il launcher riprovava di continuo, fermando la galleria ogni mezzo minuto. Ora aspetta un'ora, o che lo si ricolleghi.
+- **Launcher, parte 4: Copie**, provata su una galleria finta con quattro dischi (73 controlli riusciti) e messa in funzione senza fermare quella vera. Ogni file si rilegge dal disco prima di contarlo come copiato. Provati: disco staccato a metà copia, foto rovinata, gemello che prende il posto dell'originale anche quando l'originale non c'è più, spostamento di anni e di cartelle con album, preferiti e descrizioni. Sui dischi veri è stata fatta solo la stima, senza copiare nulla.
 - **SSD aggiunto ai dischi conosciuti** da Claude, per poterci cercare dentro. Le sue foto non sono state messe in galleria: lo sceglie la persona, dalla pagina Dischi.
 - **Non ancora provato**: lo stacco vero di un disco dal pulsante della pagina.
 
@@ -171,21 +174,4 @@ Aggiornato il 26/12/2026.
 - **Disco riportato sul PC** dalla persona. Windows lo segna da controllare, perché è stato staccato dal Pi 3 senza smontarlo. Il disco fisico risulta sano, e dal 20/12 non è cambiato nessun file.
 - **PC come galleria di casa**: aggiunti `analizza.ps1 casa` e `sorveglia`, `pc/casa.yml`, `pc/casa-admin.ps1`, `pc/sblocca-docker.ps1` e `docs/7-pc-in-casa.md`. Provati con una cartella finta al posto del disco. Senza i file `.immich` Immich si rifiuta di partire. Togliendo e rimettendo il "disco", la sorveglianza ferma e riaccende Immich. Da casa non è ancora raggiungibile: serve la regola del firewall di `casa-admin.ps1`, che non è stata provata. Nessun telefono ancora collegato.
 
-### 20/12/2026
-
-- **Progetto creato**: script, guide e configurazione per nodo e centrale (Immich v4.0.0).
-- **Nodo provato** su un Raspberry simulato: 45 prove su 45, più il ripristino dopo un disco rotto. Corretto: un file rovinato nella seconda copia veniva segnalato ma mai riparato, ora c'è `copia.sh a-fondo`.
-- **Centrale provata** su un Raspberry simulato: 43 prove su 46. Le 3 fallite avevano una sola causa, i volti persi mentre si scaricavano i modelli. Corretto in `scansiona.sh` e riprovato con successo.
-- **Pi 3 preparato** dalla sessione PI3: chiave di accesso alla repo, repo scaricata, controllo in sola lettura.
-- **Disco da 1 TB esaminato** sul PC: file system integro, circa 8.800 immagini e 1.170 video, 404 GB liberi.
-- **Analisi su PC creata e provata** (`pc/analizza.ps1`, `scripts/riprendi.sh`): account, volti, luoghi e anteprime trasferiti su una centrale vuota simulata, e la rilettura non ha rifatto nulla.
-- **Immich temporaneo avviato** sul PC con il disco vero in sola lettura. Macchine di prova rimosse.
-- **Scansione del disco avviata** sul PC, dopo che la persona ha creato l'account. All'inizio era quasi ferma: limitata la lettura a un file alla volta (anche per la centrale, in `centrale/esempio.env`) e messe le foto prima dei video.
-- **Risultato salvato e verificato**: il database, ripristinato in un contenitore temporaneo, è identico all'originale, e le anteprime ci sono tutte (16.857).
-- **Analisi delle foto completata** sul PC in circa un'ora e mezza. Due foto non riuscite al primo giro, recuperate con `completa`.
-- **Video lasciati alla centrale**: tolti dalla coda sul PC (`analizza.ps1 solo-foto`) e insegnato a `scansiona.sh` a riprendere video, anteprime e volti mancanti, un gruppo alla volta. Provato con un finto Immich, non ancora su una centrale vera.
-- **Diario e regole** aggiunti alla repo. Verificato sul PC che una sessione nuova li carichi da sola, e sul Pi 3 che possa scrivere su GitHub.
-- **Tensione del Pi 3**: un calo di 6 secondi alle 21:04, prima che il disco fosse rilevato, mentre si spostavano dispositivi USB. Poi 2 minuti di lettura dal disco (4,2 GB) senza altri cali. La scrittura prolungata non è stata provata.
-- **Disco da 1 TB collegato e nodo `pi3` installato** sul Raspberry vero. Trovato un errore: la cartella `telefono` è di root con permessi 755, quindi `galleria` non può scriverci. Da correggere prima di usare il telefono.
-- **Errore dei permessi corretto** in `installa-nodo.sh`: con `ntfs3` la cartella `telefono` ora appartiene a `galleria`, e lo script controlla che possa scriverci. Rilanciato sul pi3 con successo. Password di `galleria` impostata dalla persona.
-- **Telefono**: deciso di aspettare il Pi 5 e usare l'app Immich. Il Pi 3 resta pronto via SFTP ma non riceve nulla.
+Le attività fino al 20/12 sono in [docs/storico.md](docs/storico.md).

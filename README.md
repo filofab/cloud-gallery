@@ -24,6 +24,16 @@ Tutte le spiegazioni sono nella dashboard, alla voce **Guida**: indirizzi da ten
 
 ![La dashboard, pagina Guida](docs/immagini/guida.png)
 
+## Più dischi
+
+Dalla dashboard si vedono tutti gli HD e SSD usati, anche quando non sono collegati, e si staccano uno per uno. Si possono mostrare in galleria le foto di un altro HD senza copiarle, scegliere in che ordine riempirli, cercare su quale disco sta un file, fare una seconda copia riletta e confrontata, e passare a un HD più grande.
+
+![Pagina Dischi](docs/immagini/dischi.png)
+
+| Cercare un file | Fare una copia |
+|---|---|
+| ![Pagina Cerca](docs/immagini/cerca.png) | ![Pagina Copie](docs/immagini/copie.png) |
+
 Dati e foto delle immagini sono di esempio.
 
 ## Su una macchina nuova

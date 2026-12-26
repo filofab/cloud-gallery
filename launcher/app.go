@@ -63,6 +63,12 @@ type App struct {
 	noto                DiscoNoto
 	copiaHD             *StatoDB // _cloud-gallery/stato/database.json, letto una volta per collegamento
 	copiaLetta          bool
+
+	dischi     map[string]*Disco // tutti i dischi conosciuti, per numero di serie
+	volumi     []Volume          // quelli collegati adesso
+	dischiOrma string            // cambia quando si collega o si toglie un disco
+	agganciati map[string]string // HD agganciati a Docker: nome, e nome interno di quando è stato fatto
+	sveglia    chan struct{}     // fa fare subito un giro alla sorveglianza
 }
 
 // DiscoNoto: l'ultimo HD della galleria usato su questo PC, da aspettare all'accensione.
@@ -78,7 +84,8 @@ func (a *App) dirProgetto(parti ...string) string {
 }
 
 func nuovaApp(o Opzioni) *App {
-	a := &App{o: o, prog: progettoPredefinito(), token: casuale(16), immich: "spento", fine: make(chan struct{})}
+	a := &App{o: o, prog: progettoPredefinito(), token: casuale(16), immich: "spento", fine: make(chan struct{}),
+		sveglia: make(chan struct{}, 1), agganciati: map[string]string{}}
 	a.p.Locale = cartellaLocale()
 	if o.Progetto != "" {
 		// prove: progetto Docker separato e stato separato, la galleria vera non si tocca
@@ -90,7 +97,7 @@ func nuovaApp(o Opzioni) *App {
 	_ = leggiJSON(a.p.Loc("disco.json"), &a.noto)
 	radice := o.Disco
 	if radice == "" {
-		radice = trovaVolumePerSeriale(a.noto.Seriale)
+		radice = a.trovaVolume(a.noto.Seriale)
 	}
 	if radice != "" && cartellaEsiste(radice) {
 		a.collegaDisco(radice)
@@ -100,6 +107,7 @@ func nuovaApp(o Opzioni) *App {
 			a.salvaLocale()
 		}
 	}
+	a.caricaDischi()
 	logf("launcher %s acceso su %s (%s)", versione, nomePC(), sistemaOperativo())
 	return a
 }
@@ -110,7 +118,7 @@ func (a *App) collegaDisco(radice string) {
 	defer a.mu.Unlock()
 	a.p.Radice = radice
 	a.presente = true
-	a.arrivo = arrivoDisco(radice)
+	a.arrivo = a.arrivoDi(radice)
 	a.cfg, a.segreti = nil, nil
 	a.copiaHD, a.copiaLetta = nil, false
 	var c Config
@@ -262,8 +270,9 @@ func (a *App) esegui(nome string, f func(ctx context.Context, passo func(string)
 		if err != nil {
 			op.Errore = err.Error()
 			var ee *ErroreEspulsione
-			if errors.As(err, &ee) {
-				op.Codice = "disco-in-uso" // la pagina propone di chiudere i programmi o di spegnere Docker
+			var eu *ErroreInUso
+			if errors.As(err, &ee) || errors.As(err, &eu) {
+				op.Codice = "disco-in-uso" // la pagina propone di chiudere i programmi e riprovare
 			}
 		}
 		a.mu.Unlock()
@@ -272,6 +281,7 @@ func (a *App) esegui(nome string, f func(ctx context.Context, passo func(string)
 		} else {
 			logf("fatto: %s", nome)
 		}
+		a.svegliati() // un disco può essere arrivato o sparito nel frattempo
 	}()
 	return nil
 }
@@ -343,11 +353,16 @@ func (a *App) accendiDentro(ctx context.Context, passo func(string)) error {
 	if err := accendiDocker(ctx, passo); err != nil {
 		return err
 	}
+	rifatto := a.agganciaGalleria(ctx)
 	if err := a.scriviCompose(); err != nil {
 		return err
 	}
 	if err := a.assicuraVistaHD(ctx, passo); err != nil {
 		return err
+	}
+	if rifatto {
+		// un Immich ancora acceso guarderebbe il collegamento di prima, che punta a un disco che non c'è più
+		_, _ = a.compose(ctx, 5*time.Minute, "rm", "--stop", "--force", "immich-server")
 	}
 	passo("Accendo il database di questo PC")
 	if _, err := a.compose(ctx, 10*time.Minute, "up", "-d", "database", "redis"); err != nil {
@@ -503,12 +518,12 @@ func montaggioRotto(err error) bool {
 func (a *App) dockerVedeHD(ctx context.Context) error {
 	img := "ghcr.io/immich-app/immich-server:" + a.cfg.Immich
 	_, err := eseguiDocker(ctx, 2*time.Minute, "run", "--rm", "--pull", "never", "--network", "none",
-		"--mount", montaHD(a.p.Radice, "/hd", true), "--entrypoint", "test", img, "-f", "/hd/_cloud-gallery/config.json")
+		"--mount", a.montaDaHD(a.p.CG(), "/hd", true), "--entrypoint", "test", img, "-f", "/hd/config.json")
 	return err
 }
 
-// assicuraVistaHD: prima di accendere Immich e di toccare le copie, Docker deve vedere l'HD. Se non lo vede, su
-// Windows basta riavviare Docker Desktop.
+// assicuraVistaHD: prima di accendere Immich e di toccare le copie, Docker deve vedere l'HD. Se non lo vede nel modo
+// nuovo si prova quello diretto; se non basta, su Windows si riavvia Docker Desktop.
 func (a *App) assicuraVistaHD(ctx context.Context, passo func(string)) error {
 	img := "ghcr.io/immich-app/immich-server:" + a.cfg.Immich
 	if _, err := eseguiDocker(ctx, time.Minute, "image", "inspect", "--format", "{{.Id}}", img); err != nil {
@@ -521,10 +536,23 @@ func (a *App) assicuraVistaHD(ctx context.Context, passo func(string)) error {
 	if err == nil {
 		return nil
 	}
+	if a.conVista() {
+		avvisof("Docker non legge l'HD agganciato (%v): passo ai collegamenti diretti", err)
+		a.mu.Lock()
+		a.locale.Vista = vistaDiretta
+		a.mu.Unlock()
+		a.salvaLocale()
+		if err := a.scriviCompose(); err != nil {
+			return err
+		}
+		if err = a.dockerVedeHD(ctx); err == nil {
+			return nil
+		}
+	}
 	if runtime.GOOS != "windows" {
 		return fmt.Errorf("Docker non vede l'HD: %v", err)
 	}
-	passo("Docker non vede l'HD (succede quando l'HD si collega dopo l'accensione): riavvio Docker Desktop. Anche l'altro Immich, se c'è, si ferma un momento")
+	passo("Docker non vede l'HD: riavvio Docker Desktop. Anche l'altro Immich, se c'è, si ferma un momento")
 	logf("Docker non vede l'HD (%v): riavvio Docker Desktop", err)
 	if e := riavviaDocker(ctx); e != nil {
 		return e
@@ -566,15 +594,11 @@ func (a *App) ferma(ctx context.Context, passo func(string)) error {
 	return nil
 }
 
-// stacca: salva sull'HD ciò che serve a un altro PC, spegne tutto ed espelle il disco come "Rimozione sicura".
+// stacca: salva sull'HD della galleria ciò che serve a un altro PC, spegne tutto ed espelle il disco come "Rimozione
+// sicura". Gli altri dischi si staccano con staccaDisco, che lascia accesa la galleria.
 func (a *App) stacca(ctx context.Context, passo func(string)) error {
 	if !a.presente {
 		return errNessunDisco
-	}
-	a.aggiornaInventario(ctx)
-	pnp := ""
-	if a.inv != nil && a.inv.Disco != nil {
-		pnp = a.inv.Disco.PNP
 	}
 	a.fermaMDNS()
 	acceso, _ := statoContenitore(ctx, a.prog.Database())
@@ -598,21 +622,22 @@ func (a *App) stacca(ctx context.Context, passo func(string)) error {
 	a.impostaImmich("spento")
 	a.mu.Lock()
 	a.locale.FermatoAMano, a.locale.Staccato = false, true
+	seriale := a.serialeInUso()
 	a.mu.Unlock()
 	a.salvaLocale()
 	a.salvaMacchina()
-	if a.o.Progetto != "" {
+	v, trovato := a.volume(seriale)
+	if a.inProva() && !trovato {
 		passo("Prova: il disco non viene espulso")
 		return nil
 	}
-	if sistemaOperativo() == "windows" && (a.inv == nil || a.inv.Disco == nil || !strings.EqualFold(a.inv.Disco.Bus, "USB")) {
-		passo("Il disco non risulta collegato via USB: non lo espello. Ora puoi spegnere il PC o staccarlo da Windows.")
+	if !trovato || !v.Esterno() {
+		passo("Il disco non risulta collegato via USB: non lo espello. Ora puoi spegnere il PC o staccarlo da " + nomeSistema() + ".")
 		return nil
 	}
-	passo("Chiedo a " + nomeSistema() + " di espellere il disco")
 	logf("stacco in sicurezza: espulsione del disco")
 	reg.impostaHD("", "")
-	if err := espelliDisco(a.p.Radice, pnp); err != nil {
+	if err := a.espelliVolumi(ctx, a.sullaStessaUnita(v), passo); err != nil {
 		a.mu.Lock()
 		cfgOK := a.cfg != nil
 		a.mu.Unlock()
@@ -625,7 +650,6 @@ func (a *App) stacca(ctx context.Context, passo func(string)) error {
 	a.mu.Lock()
 	a.arrivo = "" // espulso davvero: quando ricompare è un nuovo collegamento
 	a.mu.Unlock()
-	passo("Fatto: ora puoi staccare il cavo")
 	return nil
 }
 
@@ -672,6 +696,7 @@ func attesaSorveglianza() time.Duration {
 func (a *App) sorveglia() {
 	t := time.NewTicker(attesaSorveglianza())
 	defer t.Stop()
+	go a.seguiDischi()
 	a.giro()
 	for {
 		select {
@@ -680,6 +705,8 @@ func (a *App) sorveglia() {
 			logf("launcher chiuso (Immich resta com'è)")
 			return
 		case <-t.C:
+			a.giro()
+		case <-a.sveglia:
 			a.giro()
 		}
 	}
@@ -732,13 +759,13 @@ func (a *App) giro() {
 	a.seguiReti(ctx)
 	radice := ""
 	if s := a.seriale(); s != "" {
-		radice = trovaVolumePerSeriale(s)
+		radice = a.trovaVolume(s)
 	} else if a.o.Disco != "" && cartellaEsiste(a.o.Disco) {
 		radice = a.o.Disco
 	}
 	arrivo := ""
 	if radice != "" {
-		arrivo = arrivoDisco(radice)
+		arrivo = a.arrivoDi(radice)
 	}
 	a.mu.Lock()
 	presente, staccato, fermato := a.presente, a.locale.Staccato, a.locale.FermatoAMano
@@ -765,6 +792,9 @@ func (a *App) giro() {
 			_, _ = a.compose(ctx, 3*time.Minute, "stop")
 			a.fermaMDNS()
 			a.impostaImmich("spento")
+		}
+		if a.conVista() && a.cfg != nil {
+			_ = a.sgancia(ctx, a.cfg.NomeDisco, true) // il collegamento di Docker punta a un disco che non c'è più
 		}
 	}
 	if radice == "" {
@@ -828,6 +858,15 @@ func (a *App) giro() {
 			avvisof("Immich non vede l'HD (volta %d)", a.nonVedeHD)
 			if a.nonVedeHD >= 2 {
 				a.nonVedeHD = 0
+				if a.conVista() {
+					_ = a.esegui("Ricollego l'HD alla galleria", func(ctx context.Context, passo func(string)) error {
+						passo("Fermo Immich e riaggancio l'HD a Docker")
+						_, _ = a.compose(ctx, 3*time.Minute, "stop", "immich-server")
+						_ = a.sgancia(ctx, a.cfg.NomeDisco, true)
+						return a.accendi(ctx, passo)
+					})
+					return
+				}
 				_ = a.esegui("Docker non vede l'HD: lo riavvio", func(ctx context.Context, passo func(string)) error {
 					passo("Spengo Immich e riavvio Docker Desktop (anche l'altro Immich, se c'è, si ferma un momento)")
 					_, _ = a.compose(ctx, 3*time.Minute, "stop")

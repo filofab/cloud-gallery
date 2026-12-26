@@ -219,6 +219,29 @@ func (a *App) avviaServer() error {
 	})
 	post("/api/ferma", func(r *http.Request) (any, error) { return ok(), a.esegui("Spengo la galleria", a.ferma) })
 	post("/api/stacca", func(r *http.Request) (any, error) { return ok(), a.esegui("Stacco l'HD in sicurezza", a.stacca) })
+	get("/api/dischi", func(r *http.Request) (any, error) { return a.vistaDischi(), nil })
+	post("/api/dischi/{azione}", func(r *http.Request) (any, error) {
+		var q struct{ Seriale, Titolo string }
+		if err := leggiCorpo(r, &q); err != nil {
+			return nil, err
+		}
+		switch r.PathValue("azione") {
+		case "stacca":
+			titolo := a.titoloDi(q.Seriale)
+			return ok(), a.esegui("Stacco "+titolo, func(ctx context.Context, passo func(string)) error {
+				return a.staccaDisco(ctx, q.Seriale, passo)
+			})
+		case "aggiungi":
+			return ok(), a.aggiungiDisco(q.Seriale)
+		case "ignora":
+			return ok(), a.ignoraDisco(q.Seriale)
+		case "dimentica":
+			return ok(), a.dimenticaDisco(q.Seriale)
+		case "nome":
+			return ok(), a.rinominaDisco(q.Seriale, q.Titolo)
+		}
+		return nil, errors.New("richiesta sconosciuta")
+	})
 	post("/api/spegni-docker", func(r *http.Request) (any, error) {
 		return ok(), a.esegui("Spengo Docker Desktop", func(ctx context.Context, passo func(string)) error {
 			passo("Spengo Docker Desktop: si ferma anche l'altro Immich, se c'è")

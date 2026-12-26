@@ -59,13 +59,24 @@ services:
           subpath: {{.}}
 {{- end}}
       - cache:/cache
-      # L'HD con le vecchie foto, in sola lettura, sempre allo stesso percorso: Immich non rifà nulla.
+      # Gli HD con le vecchie foto, in sola lettura, ognuno sempre allo stesso percorso: Immich non rifà nulla.
+{{- if .ConVista}}
+      # "rslave": un HD agganciato o tolto dopo si vede subito, senza riavviare Immich.
+      - type: bind
+        source: {{.Archivi}}
+        target: /mnt/archivi
+        read_only: true
+        bind:
+          create_host_path: false
+          propagation: rslave
+{{- else}}
       - type: bind
         source: {{.Archivio}}
         target: /mnt/archivi/{{.NomeDisco}}
         read_only: true
         bind:
           create_host_path: false
+{{- end}}
     ports: !override
       - '{{.Ascolto}}{{.Porta}}:2283'
     restart: 'no'
@@ -138,6 +149,12 @@ func (a *App) scriviCompose() error {
 // composeCambiato dice se Immich è stato acceso con una configurazione diversa da quella che questo launcher userebbe:
 // succede dopo un aggiornamento del launcher o delle impostazioni sull'HD.
 func (a *App) composeCambiato() bool {
+	a.mu.Lock()
+	daScegliere := a.locale.Vista == ""
+	a.mu.Unlock()
+	if daScegliere { // il launcher di prima non sapeva agganciare gli HD da sé: si prova alla prossima accensione
+		return true
+	}
 	file, err := a.fileCompose()
 	return err == nil && diversi(a.dirProgetto("compose"), file)
 }
@@ -203,7 +220,9 @@ func (a *App) composeGalleria() ([]byte, error) {
 	err := modelloOverride.Execute(&b, map[string]any{
 		"Progetto":  a.prog.Nome,
 		"Prefisso":  a.prog.Prefisso,
-		"Casa":      yamlStringa(sorgenteDocker(a.p.Destinazione(a.cfg))),
+		"Casa":      yamlStringa(a.sorgenteCasa()),
+		"ConVista":  a.conVista(),
+		"Archivi":   yamlStringa(cartellaVistaMotore + "/" + a.prog.Nome + "/archivi"),
 		"SulPC":     cartelleSulPC,
 		"Archivio":  yamlStringa(sorgenteDocker(a.p.Radice)),
 		"NomeDisco": a.cfg.NomeDisco,

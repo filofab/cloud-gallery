@@ -26,6 +26,9 @@ var scriptInventario string
 //go:embed script/amministratore.ps1
 var scriptAmministratore string
 
+//go:embed script/dischi.ps1
+var scriptDischi string
+
 // comando prepara un programma esterno senza far comparire finestre nere.
 func comando(nome string, arg ...string) *exec.Cmd {
 	c := exec.Command(nome, arg...)
@@ -45,6 +48,7 @@ var (
 	cfgmgr32        = windows.NewLazySystemDLL("cfgmgr32.dll")
 	pLocateDevNode  = cfgmgr32.NewProc("CM_Locate_DevNodeW")
 	pGetParent      = cfgmgr32.NewProc("CM_Get_Parent")
+	pGetDeviceID    = cfgmgr32.NewProc("CM_Get_Device_IDW")
 	pRequestEject   = cfgmgr32.NewProc("CM_Request_Device_EjectW")
 	attivitaVecchia = "Cloud Gallery"
 	chiaveAvvio     = `Software\Microsoft\Windows\CurrentVersion\Run`
@@ -124,31 +128,78 @@ func serialeVolume(radice string) string {
 	return fmt.Sprintf("%08X", s)
 }
 
-// trovaVolumePerSeriale cerca l'HD tra le lettere dei dischi. Chiede al sistema, non legge file.
-func trovaVolumePerSeriale(seriale string) string {
-	if seriale == "" {
-		return ""
-	}
+// lettereDischi: le lettere di HD, SSD e chiavette. Chiede al sistema, non legge file.
+func lettereDischi() []string {
 	maschera, err := windows.GetLogicalDrives()
 	if err != nil {
-		return ""
+		return nil
 	}
+	var out []string
 	for i := 0; i < 26; i++ {
 		if maschera&(1<<uint(i)) == 0 {
 			continue
 		}
 		radice := string(rune('A'+i)) + `:\`
 		p, _ := windows.UTF16PtrFromString(radice)
-		tipo := windows.GetDriveType(p)
-		if tipo != windows.DRIVE_FIXED && tipo != windows.DRIVE_REMOVABLE {
-			continue
+		if tipo := windows.GetDriveType(p); tipo == windows.DRIVE_FIXED || tipo == windows.DRIVE_REMOVABLE {
+			out = append(out, radice)
 		}
-		s, _, _, err := infoVolume(radice)
-		if err == nil && strings.EqualFold(fmt.Sprintf("%08X", s), seriale) {
+	}
+	return out
+}
+
+// trovaVolumePerSeriale cerca l'HD tra le lettere dei dischi.
+func trovaVolumePerSeriale(seriale string) string {
+	if seriale == "" {
+		return ""
+	}
+	for _, radice := range lettereDischi() {
+		if strings.EqualFold(serialeVolume(radice), seriale) {
 			return radice
 		}
 	}
 	return ""
+}
+
+// ormaDischi cambia quando si collega o si toglie un disco: lettere e nomi interni, senza toccare i dischi.
+func ormaDischi() string {
+	var b strings.Builder
+	for _, r := range lettereDischi() {
+		b.WriteString(r + arrivoDisco(r) + ";")
+	}
+	return b.String()
+}
+
+// elencoVolumi: i dischi collegati adesso, con ciò che si sa subito. Un lettore di schede vuoto non risponde: si salta.
+func elencoVolumi() []Volume {
+	sistema := strings.ToUpper(os.Getenv("SystemDrive"))
+	var out []Volume
+	for _, r := range lettereDischi() {
+		s, etichetta, fs, err := infoVolume(r)
+		if err != nil {
+			continue
+		}
+		v := Volume{Radice: r, Seriale: fmt.Sprintf("%08X", s), Etichetta: etichetta, FS: fs, Arrivo: arrivoDisco(r)}
+		v.Numero, v.Avvio = -1, strings.HasPrefix(r, sistema)
+		v.Totale, v.Libero, _ = spazioDisco(r)
+		out = append(out, v)
+	}
+	return out
+}
+
+// dettagliDischi: modello, salute e dispositivo di ogni lettera ("E:\"). Windows ci mette un secondo o due.
+func dettagliDischi(ctx context.Context) (map[string]DettagliDisco, error) {
+	ctx, annulla := context.WithTimeout(ctx, 45*time.Second)
+	defer annulla()
+	var elenco []DettagliDisco
+	if err := scriptJSON(ctx, "dischi.ps1", scriptDischi, &elenco); err != nil {
+		return nil, err
+	}
+	out := map[string]DettagliDisco{}
+	for _, d := range elenco {
+		out[strings.ToUpper(d.Lettera)+`:\`] = d
+	}
+	return out, nil
 }
 
 // arrivoDisco è il nome interno del volume, per esempio \Device\HarddiskVolume7. Windows ne dà uno nuovo a ogni
@@ -262,20 +313,23 @@ func retiSistema(ctx context.Context) ([]Rete, bool, error) {
 
 func leggiInventario(ctx context.Context, opzioni ...string) (Inventario, error) {
 	var inv Inventario
-	script, err := scriptTemporaneo("inventario.ps1", scriptInventario)
+	err := scriptJSON(ctx, "inventario.ps1", scriptInventario, &inv, opzioni...)
+	return inv, err
+}
+
+// scriptJSON esegue uno degli script in sola lettura incorporati nel launcher e legge il JSON che ha scritto.
+func scriptJSON(ctx context.Context, nome, contenuto string, v any, opzioni ...string) error {
+	script, err := scriptTemporaneo(nome, contenuto)
 	if err != nil {
-		return inv, err
+		return err
 	}
-	uscita := filepath.Join(filepath.Dir(script), fmt.Sprintf("inventario-%d.json", time.Now().UnixNano()))
+	uscita := filepath.Join(filepath.Dir(script), fmt.Sprintf("%s-%d.json", strings.TrimSuffix(nome, ".ps1"), time.Now().UnixNano()))
 	defer os.Remove(uscita)
 	arg := append([]string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Uscita", uscita}, opzioni...)
 	if out, err := comandoCtx(ctx, "powershell.exe", arg...).CombinedOutput(); err != nil {
-		return inv, fmt.Errorf("%v: %s", err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("%v: %s", err, strings.TrimSpace(string(out)))
 	}
-	if err := leggiJSON(uscita, &inv); err != nil {
-		return inv, err
-	}
-	return inv, nil
+	return leggiJSON(uscita, v)
 }
 
 // comeAmministratore esegue un'azione che chiede il permesso di Windows (la finestra di controllo account).
@@ -356,13 +410,18 @@ func espelliDisco(radice string, pnp string) error {
 	if r, _, _ := pLocateDevNode.Call(uintptr(unsafe.Pointer(&disco)), uintptr(unsafe.Pointer(p)), 0); r != 0 {
 		return fmt.Errorf("dispositivo del disco non trovato (codice %d)", r)
 	}
-	tentativi := []uint32{}
+	tentativi := []uint32{disco}
+	dispositivo := pnp
 	var genitore uint32
 	if r, _, _ := pGetParent.Call(uintptr(unsafe.Pointer(&genitore)), uintptr(disco), 0); r == 0 {
-		tentativi = append(tentativi, genitore)
+		tentativi = []uint32{genitore, disco}
+		id := make([]uint16, 512)
+		if r, _, _ := pGetDeviceID.Call(uintptr(genitore), uintptr(unsafe.Pointer(&id[0])), uintptr(len(id)), 0); r == 0 {
+			dispositivo = windows.UTF16ToString(id)
+		}
 	}
-	tentativi = append(tentativi, disco)
-	var primo error // il rifiuto che conta è il primo: il secondo tentativo risponde quasi sempre "richiesta non valida"
+	inizio := time.Now()
+	var primo *ErroreEspulsione // il rifiuto che conta è il primo: il secondo tentativo risponde quasi sempre "richiesta non valida"
 	for _, dev := range tentativi {
 		var veto uint32
 		nome := make([]uint16, 512)
@@ -370,27 +429,30 @@ func espelliDisco(radice string, pnp string) error {
 		if r == 0 && veto == 0 {
 			return nil
 		}
-		chi := windows.UTF16ToString(nome)
-		motivo := tipiVeto[veto]
-		if motivo == "" {
-			motivo = fmt.Sprintf("codice %d/%d", r, veto)
-		}
 		if primo == nil {
-			primo = &ErroreEspulsione{Motivo: motivo, Chi: chi, Veto: veto}
+			primo = &ErroreEspulsione{Motivo: tipiVeto[veto], Dettaglio: windows.UTF16ToString(nome), Veto: veto}
+			if primo.Motivo == "" {
+				primo.Motivo = fmt.Sprintf("codice %d/%d", r, veto)
+			}
+			if primo.Chi = chiTiene(context.Background(), dispositivo, inizio); len(primo.Chi) > 0 {
+				break // si sa già chi lo tiene: riprovare subito non cambia nulla
+			}
 		}
 	}
 	return primo
 }
 
+// ErroreEspulsione: Windows non lascia staccare il disco. Chi: i programmi che lo tengono, quando Windows lo dice.
 type ErroreEspulsione struct {
-	Motivo string
-	Chi    string
-	Veto   uint32
+	Motivo    string
+	Dettaglio string
+	Chi       []string
+	Veto      uint32
 }
 
 func (e *ErroreEspulsione) Error() string {
-	if e.Chi != "" {
-		return fmt.Sprintf("Windows non può staccare il disco: lo usa ancora %s (%s)", e.Motivo, e.Chi)
+	if len(e.Chi) > 0 {
+		return "Windows non può staccare il disco: lo sta usando " + strings.Join(e.Chi, ", ")
 	}
 	return "Windows non può staccare il disco: lo usa ancora " + e.Motivo
 }

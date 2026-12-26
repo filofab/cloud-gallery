@@ -18,6 +18,7 @@ Il programma è in `launcher/`: un solo file per Windows e uno per Linux, senza 
 | **Avvio** | Accende Immich e aspetta che risponda. |
 | **Telefono** | QR per scaricare l'app (App Store e Google Play), QR per provare la rete, l'indirizzo da scrivere nell'app, cosa mettere se usi più di una Wi-Fi e i passi per iPhone e Android. |
 | **Pannello** | Per le volte successive: accendi o spegni, **Stacca in sicurezza**, copia del database, avvio automatico su quel PC. Avvisa se il PC è su una rete non autorizzata. |
+| **Dischi** | Tutti gli HD e SSD conosciuti, collegati o no: spazio, salute, quando si sono visti l'ultima volta. **Stacca** ne espelle uno solo; se non è quello della galleria, la galleria resta accesa. Un disco che torna viene riconosciuto da solo in pochi secondi. |
 | **Guida** | Come aprire la dashboard e Immich dal PC e dagli altri dispositivi, cosa fare con altri HD, cosa guardare se qualcosa non si apre. Si legge anche con l'HD staccato. |
 | **Diagnosi** | Riconosce i problemi già incontrati e propone il rimedio. "Scrivi il rapporto" salva un riepilogo senza password in `_cloud-gallery\log`. |
 
@@ -34,20 +35,28 @@ L'avvio automatico si sceglie PC per PC. Se è attivo, il launcher parte all'acc
 
 Questo comportamento è letto nel codice dell'app (Immich v4.0.0), non ancora provato su un telefono.
 
-## Staccare l'HD
+## Staccare un disco
 
-Usa sempre **Pannello, "Stacca in sicurezza"**. Il launcher:
-1. ferma Immich;
-2. salva sull'HD l'ultima versione del database e le anteprime nuove;
-3. spegne il resto ed espelle il disco come "Rimozione sicura".
+Usa sempre **Dischi, "Stacca"** (per l'HD della galleria va bene anche **Pannello, "Stacca in sicurezza"**).
 
-Se Windows rifiuta di espellerlo, la pagina lo dice e Immich resta spento finché non lo ricolleghi o premi Accendi. In ordine:
-1. chiudi finestre e programmi aperti sull'HD e riprova;
-2. premi "Spegni Docker Desktop" e riprova;
-3. lancia `pc\stacca-hd.ps1`: dice chi sta usando l'HD. Se non è un programma ma Windows stesso, con il tuo permesso chiude il disco e lo espelle. Se Windows rifiuta ancora, lo mette fuori linea fino al prossimo collegamento: nessuno può più scriverci e il cavo si può staccare;
-4. in alternativa salva i lavori aperti, spegni del tutto il PC con `shutdown /s /t 0` e stacca il cavo quando tutte le luci del PC sono spente. Con l'avvio rapido attivo, il normale "Arresta il sistema" non chiude davvero Windows.
+- **Un disco qualunque**: il launcher lo fa lasciare a Docker e alla parte Linux di Windows, poi chiede a Windows di espellerlo. La galleria resta accesa.
+- **L'HD della galleria**: prima ferma Immich, salva sull'HD l'ultima versione del database e le anteprime nuove e spegne il resto.
+
+Non forza mai: se un programma ha un file aperto, il disco resta collegato e la pagina dice quale programma è. Chiudilo e riprova.
+
+Se a tenerlo è Windows stesso:
+1. lancia `pc\stacca-hd.ps1`: con il tuo permesso chiude il disco e lo espelle. Se Windows rifiuta ancora, lo mette fuori linea fino al prossimo collegamento: nessuno può più scriverci e il cavo si può staccare. Vale per l'HD della galleria;
+2. in alternativa salva i lavori aperti, spegni del tutto il PC con `shutdown /s /t 0` e stacca il cavo quando tutte le luci del PC sono spente. Con l'avvio rapido attivo, il normale "Arresta il sistema" non chiude davvero Windows.
+
+Dopo uno stacco dell'HD della galleria non riuscito, Immich resta spento finché non lo ricolleghi o premi Accendi.
 
 Se stacchi il cavo senza farlo, l'HD non ha le foto arrivate dopo l'ultima copia del database. L'app del telefono se ne accorge e le rimanda.
+
+### Perché Windows rifiutava
+
+Docker Desktop lavora in una macchina virtuale Linux (WSL), che all'accensione aggancia tutti i dischi: dentro Docker, in Ubuntu se c'è e nelle finestre Linux. Finché un disco è agganciato lì, Windows non lo espelle, anche se nessuno lo usa.
+
+Il launcher aggancia da sé gli HD che servono, in una cartella condivisa con i contenitori (`/mnt/host/wsl/cloud-gallery/<progetto>/`), e prima di espellerne uno lo fa sganciare dappertutto. Per questo un HD collegato dopo l'accensione si vede subito, senza riavviare Docker. Se su un PC questo modo non funziona, torna da solo ai collegamenti diretti di Docker Desktop, con il riavvio quando serve. Il codice è in `launcher/vista.go`.
 
 ## Altri HD
 
@@ -87,7 +96,7 @@ La copia del database si fa da sola quando il telefono ha finito di mandare foto
 ## Problemi che riconosce da solo
 
 - Docker Desktop bloccato da un file di collegamento rovinato: lo sistema e lo riaccende.
-- Docker che non vede l'HD, perché collegato dopo l'accensione, dopo `chkdsk` o uno stacco brusco: prima di accendere Immich lo controlla, riavvia Docker Desktop e riprova. Si ferma un momento anche l'altro Immich del PC, se c'è.
+- Docker che non vede l'HD, dopo `chkdsk` o uno stacco brusco: lo riaggancia. Solo se non basta riavvia Docker Desktop, e allora si ferma un momento anche l'altro Immich del PC, se c'è.
 - PC su una rete non autorizzata: lo dicono il pannello e la diagnosi, con il pulsante per andare alle reti.
 - HD staccato e ricollegato in fretta: lo capisce dal nome interno che Windows dà al disco a ogni collegamento. Così non lo confonde con un'espulsione rifiutata, dopo la quale la galleria deve restare spenta.
 - Servizio dei volti che non parte sulla scheda NVIDIA: si può passare al processore.

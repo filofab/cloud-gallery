@@ -108,6 +108,7 @@ type StatoLocale struct {
 	UltimaAnteprima string    `json:"ultima_anteprima,omitempty"` // l'ultimo anteprime-*.tar dell'HD che questo PC ha già
 	FermatoAMano    bool      `json:"fermato_a_mano"`
 	Staccato        bool      `json:"staccato_in_sicurezza"`
+	Vista           string    `json:"vista,omitempty"` // come Docker vede gli HD su questo PC: "wsl" o "diretta"
 }
 
 // Impronta riassume il contenuto del database: se non cambia, non serve una copia nuova.

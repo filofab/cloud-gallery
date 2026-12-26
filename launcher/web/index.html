@@ -28,6 +28,7 @@
     <button data-vista="telefono"><span class="num">6</span>Telefono</button>
     <hr>
     <button data-vista="pannello"><span class="num">⌂</span>Pannello</button>
+    <button data-vista="dischi"><span class="num">▤</span>Dischi</button>
     <button data-vista="guida"><span class="num">i</span>Guida</button>
     <button data-vista="diagnosi"><span class="num">?</span>Diagnosi</button>
   </nav>
@@ -38,6 +39,7 @@
         <h2>Collega l'HD della galleria</h2>
         <p>Il launcher aspetta l'HD e lo riconosce da solo, anche se Windows gli dà un'altra lettera.</p>
         <p class="secondario">Se l'HD è collegato ma non compare, apri questo programma dall'HD stesso (doppio clic su <b>Avvia Galleria</b>).</p>
+        <button class="pulsante" data-vai="dischi">Vedi i dischi</button>
       </div>
     </section>
 
@@ -251,6 +253,7 @@
           <h3>Staccare l'HD</h3>
           <p class="secondario">Salva sull'HD il database e le anteprime nuove, spegne la galleria ed espelle il disco come "Rimozione sicura".</p>
           <button class="pulsante primario grande" id="pan-stacca">Stacca in sicurezza</button>
+          <p class="secondario piccolo" style="margin:12px 0 0">Per staccare un altro disco lasciando accesa la galleria vai in <button class="link" data-vai="dischi">Dischi</button>.</p>
         </div>
       </div>
       <div class="colonne2">
@@ -268,6 +271,14 @@
           <p class="piccolo" id="pan-volti"></p>
         </div>
       </div>
+    </section>
+
+    <section class="vista" id="vista-dischi">
+      <h2>Dischi</h2>
+      <p class="secondario">Gli HD e SSD che il launcher conosce, anche quando non sono collegati. Quando ne ricolleghi uno, lo riconosce da solo in pochi secondi, su qualunque porta.</p>
+      <div id="dischi-elenco"><p class="scheda">Guardo quali dischi ci sono…</p></div>
+      <details class="scheda nascosto" id="dischi-ignorati"><summary>Dischi ignorati</summary><ul class="istruzioni"></ul></details>
+      <p class="secondario piccolo" id="dischi-pc"></p>
     </section>
 
     <section class="vista guida" id="vista-guida">
@@ -348,8 +359,9 @@
         <div class="scheda">
           <h3>L'HD della galleria, ogni giorno</h3>
           <ul class="istruzioni">
-            <li><b>Collegarlo</b>: se il launcher è acceso, la galleria riparte da sola in qualche minuto.</li>
-            <li><b>Staccarlo</b>: nel <button class="link" data-vai="pannello">Pannello</button> premi <b>Stacca in sicurezza</b> e aspetta che finisca, poi togli il cavo.</li>
+            <li><b>Collegarlo</b>: se il launcher è acceso, la galleria riparte da sola in meno di un minuto.</li>
+            <li><b>Staccarlo</b>: in <button class="link" data-vai="dischi">Dischi</button> premi <b>Stacca</b> e aspetta che finisca, poi togli il cavo. La galleria si salva e si spegne.</li>
+            <li><b>Staccare un altro disco</b>: anche lui da <button class="link" data-vai="dischi">Dischi</button>. La galleria resta accesa.</li>
             <li><b>Spazio libero e contenuto</b>: <button class="link" data-vai="anteprima">Anteprima</button>.</li>
             <li><b>Stato di salute</b>: <button class="link" data-vai="controlli">Controlli</button>.</li>
           </ul>
@@ -395,6 +407,7 @@
 </div>
 
 <script src="/web/grafico.js"></script>
+<script src="/web/dischi.js"></script>
 <script src="/web/app.js"></script>
 </body>
 </html>

@@ -121,6 +121,31 @@ func trovaVolumePerSeriale(seriale string) string {
 	return ""
 }
 
+func montaggiEsterni() []montaggio {
+	var out []montaggio
+	for _, m := range montaggi() {
+		if strings.HasPrefix(m.dispositivo, "/dev/") && (strings.HasPrefix(m.punto, "/media/") || strings.HasPrefix(m.punto, "/run/media/")) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func ormaDischi() string { return fmt.Sprintf("%v", montaggiEsterni()) }
+
+func elencoVolumi() []Volume {
+	var out []Volume
+	for _, m := range montaggiEsterni() {
+		v := Volume{Radice: m.punto, Seriale: serialeVolume(m.punto), Etichetta: filepath.Base(m.punto), FS: m.fs}
+		v.Totale, v.Libero, _ = spazioDisco(m.punto)
+		v.Numero, v.Attacco, v.Letti = len(out), "USB", true
+		out = append(out, v)
+	}
+	return out
+}
+
+func dettagliDischi(context.Context) (map[string]DettagliDisco, error) { return nil, nil }
+
 // arrivoDisco: su Linux non c'è un nome che cambi a ogni collegamento.
 func arrivoDisco(string) string { return "" }
 
@@ -232,7 +257,10 @@ func espelliDisco(radice string, _ string) error {
 	return nil
 }
 
-type ErroreEspulsione struct{ Motivo, Chi string }
+type ErroreEspulsione struct {
+	Motivo string
+	Chi    []string
+}
 
 func (e *ErroreEspulsione) Error() string { return "il disco è ancora in uso: " + e.Motivo }
 

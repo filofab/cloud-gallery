@@ -222,6 +222,26 @@ ol.esterni li { margin-bottom: 4px; font-weight: 600; user-select: all; }
 pre.registro { background: var(--superficie-2); border-radius: 8px; padding: 10px; max-height: 300px; overflow: auto; font-size: 0.8rem; white-space: pre-wrap; }
 .problema { border-left: 4px solid var(--attenzione); padding: 8px 12px; margin-bottom: 10px; background: var(--superficie-2); border-radius: 0 8px 8px 0; }
 
+/* dischi */
+.disco-testa { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 12px; margin-bottom: 14px; }
+.disco-testa > div { min-width: 0; flex: 1 1 220px; overflow-wrap: anywhere; }
+.disco-testa .pillola { white-space: normal; overflow-wrap: anywhere; }
+.disco-testa .campo { flex-wrap: wrap; }
+.disco-testa .campo input { flex: 1 1 180px; min-width: 0; }
+.disco-testa h3 { margin: 0 0 2px; }
+.disco.staccato { background: transparent; box-shadow: none; border-style: dashed; }
+.disco.nuovo { border-color: var(--accento); }
+.barra { height: 10px; border-radius: 5px; background: var(--libero); overflow: hidden; }
+.barra i { display: block; height: 100%; background: var(--accento); border-radius: 5px 0 0 5px; }
+.barra.piena i { background: var(--attenzione); }
+.disco.staccato .barra i { background: var(--asse); }
+.disco-spazio { margin: 8px 0 12px; }
+.disco-usi { margin: 0 0 14px; padding-left: 20px; color: var(--testo-2); font-size: 0.93rem; }
+.disco-usi li { margin-bottom: 3px; }
+.avviso-testo { color: var(--attenzione-testo); font-weight: 600; }
+#dischi-ignorati summary { cursor: pointer; font-weight: 600; }
+#dischi-ignorati[open] summary { margin-bottom: 10px; }
+
 /* guida */
 .link { background: none; border: 0; padding: 0; color: var(--accento); text-decoration: underline; cursor: pointer; }
 .da-copiare { overflow-wrap: anywhere; user-select: all; }

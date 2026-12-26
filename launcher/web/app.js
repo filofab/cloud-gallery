@@ -39,7 +39,7 @@ let vista = null;
 let opNascosta = null;
 let opPrecedente = null;
 
-const SENZA_DISCO = ['guida', 'diagnosi']; // si aprono anche con l'HD staccato
+const SENZA_DISCO = ['dischi', 'guida', 'diagnosi']; // si aprono anche con l'HD staccato
 
 function mostra(nome) {
   if (!stato) return;
@@ -47,7 +47,7 @@ function mostra(nome) {
   vista = nome;
   $$('section.vista').forEach((s) => s.classList.toggle('attiva', s.id === 'vista-' + nome));
   $$('nav.passi button').forEach((b) => b.classList.toggle('attivo', b.dataset.vista === nome));
-  const carica = { controlli: caricaControlli, rete: caricaReti, cartelle: caricaCartelle, anteprima: caricaAnteprima, avvio: aggiornaAvvio, telefono: caricaTelefono, pannello: aggiornaPannello, guida: aggiornaGuida, diagnosi: caricaDiagnosi }[nome];
+  const carica = { controlli: caricaControlli, rete: caricaReti, cartelle: caricaCartelle, anteprima: caricaAnteprima, avvio: aggiornaAvvio, telefono: caricaTelefono, pannello: aggiornaPannello, dischi: caricaDischi, guida: aggiornaGuida, diagnosi: caricaDiagnosi }[nome];
   if (carica) Promise.resolve(carica()).catch(avviso);
   window.scrollTo(0, 0);
 }
@@ -63,6 +63,7 @@ async function aggiornaStato() {
   testata();
   operazione();
   if (vista === 'guida') aggiornaGuida(); // anche se l'HD arriva o se ne va: la guida resta aperta mentre la si segue
+  else if (vista === 'dischi') caricaDischi().catch(() => {});
   else if (primo || discoCambiato) mostra(s.fase);
   else if (vista === 'avvio') aggiornaAvvio();
   else if (vista === 'pannello') aggiornaPannello();
@@ -98,7 +99,7 @@ function operazione() {
   if (disegno !== opDisegnata) { opDisegnata = disegno; disegnaOperazione(op); }
   // a fine operazione si rinfresca la vista
   if (opPrecedente && opPrecedente.inizio === op.inizio && !opPrecedente.finita && op.finita) {
-    if (vista && !['avvio', 'pannello', 'guida'].includes(vista)) mostra(vista);
+    if (vista && !['avvio', 'pannello', 'dischi', 'guida'].includes(vista)) mostra(vista);
     if (!op.errore) { const inizio = op.inizio; setTimeout(() => { if (stato.operazione && stato.operazione.inizio === inizio && !stato.operazione.errore) nascondiOp(); }, op.nome.startsWith('Stacco') ? 15000 : 6000); }
   }
   opPrecedente = op;
@@ -118,9 +119,10 @@ function disegnaOperazione(op) {
   az.textContent = '';
   if (op.finita) {
     if (op.codice === 'disco-in-uso') {
-      az.appendChild(testo('p', 'Chiudi le finestre e i programmi che usano l\'HD e riprova. Se non basta, si può spegnere Docker Desktop: si ferma anche l\'altro Immich, se c\'è, finché Docker non si riaccende.', 'piccolo'));
-      az.appendChild(pulsante('Riprova a staccare', () => avviaOp('/api/stacca')));
-      az.appendChild(pulsante('Spegni Docker Desktop', () => avviaOp('/api/spegni-docker')));
+      const docker = /Docker|Linux/.test(op.errore || '');
+      az.appendChild(testo('p', 'Il disco resta collegato e non è cambiato nulla. Chiudi le finestre e i programmi che lo usano e riprova.' + (docker ? ' Se non basta, si può spegnere Docker Desktop: si ferma anche la galleria, finché Docker non si riaccende.' : ''), 'piccolo'));
+      az.appendChild(pulsante('Riprova a staccare', () => avviaOp(...(ultimoStacco || ['/api/stacca']))));
+      if (docker) az.appendChild(pulsante('Spegni Docker Desktop', () => avviaOp('/api/spegni-docker')));
     }
     if (op.errore && op.codice !== 'disco-in-uso') az.appendChild(pulsante('Vai alla diagnosi', () => { nascondiOp(); mostra('diagnosi'); }));
     az.appendChild(pulsante('Chiudi', nascondiOp));
@@ -591,7 +593,7 @@ function collega() {
   $('#telefono-fatto').addEventListener('click', async () => { await api('/api/telefono/visto', {}).catch(avviso); await aggiornaStato(); mostra('pannello'); });
   $('#pan-avvia').addEventListener('click', () => avviaOp('/api/avvia'));
   $('#pan-ferma').addEventListener('click', () => { if (confirm('Spegnere la galleria? Il telefono non potrà fare il backup finché non la riaccendi.')) avviaOp('/api/ferma'); });
-  $('#pan-stacca').addEventListener('click', () => avviaOp('/api/stacca'));
+  $('#pan-stacca').addEventListener('click', () => { ultimoStacco = ['/api/stacca']; avviaOp('/api/stacca'); });
   $('#pan-salva').addEventListener('click', () => avviaOp('/api/salva-ora'));
   $('#pan-avvio-auto').addEventListener('change', async (ev) => { try { await api('/api/avvio-automatico', { attivo: ev.target.checked }); await aggiornaStato(); } catch (e) { ev.target.checked = !ev.target.checked; avviso(e); } });
   $('#diag-rapporto').addEventListener('click', async () => { try { const r = await api('/api/rapporto', {}); $('#diag-rapporto-esito').textContent = 'Scritto in ' + r.file; } catch (e) { avviso(e); } });
